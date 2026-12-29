@@ -1,0 +1,4798 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calc3D Studio — Visualiseur 3D de Calcul Différentiel & Intégral</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <style>
+/* Calc3D Studio v2 — Airy Glassmorphic Studio UI */
+:root {
+  --canvas-bg: radial-gradient(circle at 62% 32%, #ffffff 0%, #f4f7fb 58%, #e8eff9 100%);
+  --glass: rgba(255, 255, 255, 0.82);
+  --glass-strong: rgba(255, 255, 255, 0.94);
+  --card: rgba(255, 255, 255, 0.72);
+  --card-hover: rgba(255, 255, 255, 0.96);
+  --border: rgba(148, 163, 184, 0.24);
+  --border-strong: rgba(148, 163, 184, 0.38);
+  --ink: #0f172a;
+  --ink-soft: #334155;
+  --ink-muted: #64748b;
+  --accent: #3b82f6;
+  --accent-deep: #2563eb;
+  --accent-soft: rgba(59, 130, 246, 0.11);
+  --accent-ring: rgba(59, 130, 246, 0.28);
+  --emerald: #059669;
+  --emerald-soft: rgba(16, 185, 129, 0.12);
+  --amber: #d97706;
+  --amber-soft: rgba(245, 158, 11, 0.13);
+  --purple: #7c3aed;
+  --purple-soft: rgba(124, 58, 237, 0.12);
+  --rose: #e11d48;
+  --rose-soft: rgba(225, 29, 72, 0.11);
+  --shadow-lg: 0 18px 48px rgba(15, 23, 42, 0.09), 0 2px 8px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 6px 20px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --radius-xl: 20px;
+  --radius-lg: 14px;
+  --radius-md: 10px;
+}
+
+body.dark {
+  --canvas-bg: radial-gradient(circle at 62% 32%, #131e36 0%, #0b1120 62%, #060913 100%);
+  --glass: rgba(17, 24, 39, 0.78);
+  --glass-strong: rgba(17, 24, 39, 0.92);
+  --card: rgba(30, 41, 59, 0.52);
+  --card-hover: rgba(30, 41, 59, 0.82);
+  --border: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --ink: #f8fafc;
+  --ink-soft: #e2e8f0;
+  --ink-muted: #94a3b8;
+  --accent: #60a5fa;
+  --accent-deep: #3b82f6;
+  --accent-soft: rgba(96, 165, 250, 0.15);
+  --accent-ring: rgba(96, 165, 250, 0.34);
+  --emerald: #34d399;
+  --emerald-soft: rgba(52, 211, 153, 0.14);
+  --amber: #fbbf24;
+  --amber-soft: rgba(251, 191, 36, 0.15);
+  --purple: #a78bfa;
+  --purple-soft: rgba(167, 139, 250, 0.15);
+  --rose: #fb7185;
+  --rose-soft: rgba(251, 113, 133, 0.14);
+  --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Full-Bleed 3D Canvas Stage */
+.stage {
+  position: fixed;
+  inset: 0;
+  background: var(--canvas-bg);
+  overflow: hidden;
+}
+
+#canvas-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+#canvas-container:active { cursor: grabbing; }
+
+/* Frosted Glass Utility */
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Floating Left Studio Drawer */
+.drawer {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  bottom: 16px;
+  width: 368px;
+  max-width: calc(100vw - 32px);
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  z-index: 30;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  overflow: hidden;
+}
+
+.drawer.collapsed {
+  transform: translateX(calc(-100% - 28px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.drawer-header {
+  padding: 16px 18px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #3b82f6, #6366f1 60%, #8b5cf6);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 17px;
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.34);
+}
+
+.brand-title {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.brand-sub {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+/* Clean Segmented Pill Navigation */
+.nav-tabs {
+  margin: 0 14px 10px;
+  padding: 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+}
+
+.nav-tab {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 8px 4px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: all 0.16s ease;
+}
+
+.nav-tab .tab-ico { font-size: 14px; line-height: 1; }
+.nav-tab:hover { color: var(--ink); }
+.nav-tab.active {
+  background: var(--glass-strong);
+  color: var(--accent-deep);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.drawer-body::-webkit-scrollbar { width: 5px; }
+.drawer-body::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 99px;
+}
+
+.tab-panel { display: none; flex-direction: column; gap: 14px; }
+.tab-panel.active { display: flex; }
+
+/* Floating Open Drawer Button (visible when drawer is collapsed) */
+.drawer-reopen {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 25;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.16s ease;
+}
+.drawer-reopen:hover { transform: translateY(-1px); }
+
+/* Floating Top Coordinate Pill */
+.top-coord-bar {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  padding: 4px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.coord-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+.coord-btn:hover { color: var(--ink); }
+.coord-btn.active {
+  background: var(--accent-deep);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32);
+}
+
+/* Floating Top-Right Minimal Actions */
+.top-right-bar {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 22;
+  padding: 4px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.pill-icon-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 0.15s, color 0.15s;
+}
+.pill-icon-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+/* Floating Bottom Camera & Coords HUD */
+.bottom-right-bar {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 20;
+  padding: 4px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.bottom-left-hud {
+  position: fixed;
+  bottom: 16px;
+  left: 400px;
+  z-index: 20;
+  padding: 8px 14px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: min(440px, calc(100vw - 620px));
+  transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.drawer.collapsed ~ .bottom-left-hud { left: 16px; }
+
+.hud-formula { font-size: 12px; color: var(--ink); overflow-x: auto; }
+.hud-coords {
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+/* Airy Cards */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  transition: border-color 0.15s;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-title {
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+.badge.emerald { background: var(--emerald-soft); color: var(--emerald); }
+.badge.amber { background: var(--amber-soft); color: var(--amber); }
+.badge.purple { background: var(--purple-soft); color: var(--purple); }
+.badge.rose { background: var(--rose-soft); color: var(--rose); }
+
+.field-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+  display: block;
+}
+
+.input-row { display: flex; gap: 8px; align-items: center; }
+
+input[type="text"], input[type="number"], select, textarea {
+  width: 100%;
+  background: var(--glass-strong);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 8px 11px;
+  font-size: 13px;
+  font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace;
+  outline: none;
+  transition: border-color 0.16s, box-shadow 0.16s;
+}
+select { font-family: inherit; cursor: pointer; }
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+textarea.domain-input {
+  resize: vertical;
+  min-height: 66px;
+  line-height: 1.5;
+}
+
+.btn {
+  border: 1px solid var(--border-strong);
+  background: var(--glass-strong);
+  color: var(--ink);
+  padding: 8px 13px;
+  border-radius: var(--radius-md);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent-deep); }
+.btn.primary {
+  background: var(--accent-deep);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+}
+.btn.primary:hover { filter: brightness(1.07); color: #fff; }
+.btn.sm { padding: 5px 9px; font-size: 11.5px; border-radius: 8px; }
+.btn.ghost { border-color: transparent; background: transparent; padding: 5px 8px; }
+.btn.ghost:hover { background: var(--accent-soft); }
+.btn.danger:hover { border-color: var(--rose); color: var(--rose); background: var(--rose-soft); }
+
+.math-preview {
+  background: var(--glass-strong);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+.math-preview.left { justify-content: flex-start; }
+
+.error-box {
+  background: var(--rose-soft);
+  color: var(--rose);
+  border-radius: 9px;
+  padding: 8px 11px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Symbol bar */
+.symbol-bar { display: flex; flex-wrap: wrap; gap: 5px; }
+.sym-btn {
+  border: 1px solid var(--border);
+  background: var(--glass-strong);
+  color: var(--ink-soft);
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: "SF Mono", Menlo, monospace;
+  transition: all 0.12s;
+}
+.sym-btn:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); }
+
+/* Function Cards with Clean Collapsible Details */
+.func-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+}
+
+.color-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+details.subtle-details {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+details.subtle-details summary {
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+details.subtle-details summary::-webkit-details-marker { display: none; }
+details.subtle-details summary::after { content: '▾'; opacity: 0.7; }
+details.subtle-details[open] summary::after { content: '▴'; }
+details.subtle-details .details-body {
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.func-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.chk-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.chk-label input[type="checkbox"] {
+  accent-color: var(--accent-deep);
+  width: 14px;
+  height: 14px;
+}
+
+.slider-row {
+  display: grid;
+  grid-template-columns: 74px 1fr 48px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.slider-row input[type="range"] { width: 100%; accent-color: var(--accent-deep); }
+.slider-val {
+  text-align: right;
+  font-family: "SF Mono", Menlo, monospace;
+  font-weight: 600;
+  font-size: 11.5px;
+  color: var(--accent-deep);
+}
+
+/* Visual Interactive Integral Builder */
+.integral-editor-box {
+  background: var(--glass-strong);
+  border: 1.5px solid var(--accent-ring);
+  border-radius: 14px;
+  padding: 14px 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.int-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.int-bound-input {
+  width: 64px !important;
+  padding: 3px 5px !important;
+  font-size: 11.5px !important;
+  text-align: center;
+  border-radius: 7px !important;
+  background: var(--accent-soft) !important;
+  border: 1px solid var(--accent-ring) !important;
+  font-weight: 600;
+}
+
+.int-glyph {
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: 40px;
+  line-height: 0.9;
+  color: var(--accent-deep);
+  user-select: none;
+  font-style: italic;
+}
+
+.int-integrand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 3px;
+}
+
+.int-integrand-input {
+  width: 112px !important;
+  padding: 7px 8px !important;
+  font-size: 12.5px !important;
+  font-weight: 600;
+  text-align: center;
+}
+
+.jacobian-pill {
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.jacobian-pill.off { opacity: 0.35; text-decoration: line-through; }
+
+.diff-tail {
+  font-family: "Times New Roman", Georgia, serif;
+  font-style: italic;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.result-hero {
+  background: linear-gradient(135deg, var(--accent-soft), var(--emerald-soft));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.result-num {
+  font-family: "SF Mono", Menlo, monospace;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--accent-deep);
+}
+
+/* Mode Pills & Presets */
+.mode-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.mode-pill {
+  border: 1px solid var(--border-strong);
+  background: var(--glass-strong);
+  color: var(--ink-muted);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+.mode-pill:hover { color: var(--ink); border-color: var(--accent); }
+.mode-pill.active {
+  background: var(--accent-deep);
+  border-color: transparent;
+  color: #fff;
+}
+
+.preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.preset-btn {
+  border: 1px solid var(--border);
+  background: var(--glass-strong);
+  color: var(--ink);
+  border-radius: 11px;
+  padding: 10px 11px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.preset-btn:hover {
+  border-color: var(--accent);
+  background: var(--card-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+.preset-title { font-weight: 700; font-size: 12px; line-height: 1.25; }
+.preset-sub { font-size: 10.5px; color: var(--ink-muted); font-family: "SF Mono", Menlo, monospace; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+.op-grid-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.crit-list { display: flex; flex-direction: column; gap: 6px; }
+.crit-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--glass-strong);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.14s;
+}
+.crit-item:hover { border-color: var(--accent); }
+
+/* Responsive adjustments for smaller laptop screens */
+@media (max-width: 1120px) {
+  .top-coord-bar {
+    left: auto;
+    right: 16px;
+    top: 62px;
+    transform: none;
+  }
+  .bottom-left-hud { display: none; }
+}
+@media (max-width: 720px) {
+  .drawer { width: calc(100vw - 32px); }
+}
+
+  </style>
+</head>
+<body>
+  <!-- FULL-BLEED 3D STAGE -->
+  <div class="stage">
+    <div id="canvas-container"></div>
+  </div>
+
+  <!-- REOPEN BUTTON WHEN DRAWER IS COLLAPSED -->
+  <button id="btn-open-drawer" class="drawer-reopen glass" title="Ouvrir le panneau de contrôle">
+    <span>☰</span> <span>Outils</span>
+  </button>
+
+  <!-- FLOATING TOP-CENTER COORDINATE SYSTEM SWITCHER -->
+  <div class="top-coord-bar glass" id="coord-switcher" title="Changer le système de coordonnées">
+    <button class="coord-btn active" data-coord="cartesian">Cartésien</button>
+    <button class="coord-btn" data-coord="polar">Polaire</button>
+    <button class="coord-btn" data-coord="cylindrical">Cylindrique</button>
+    <button class="coord-btn" data-coord="spherical">Sphérique</button>
+  </div>
+
+  <!-- FLOATING TOP-RIGHT MINIMAL ACTIONS -->
+  <div class="top-right-bar glass">
+    <button id="btn-reset-cam" class="pill-icon-btn" title="Recentrer la vue 3D">⟲</button>
+    <button id="btn-range-dec" class="pill-icon-btn" title="Réduire la portée des axes">−</button>
+    <button id="btn-range-inc" class="pill-icon-btn" title="Augmenter la portée des axes">+</button>
+    <button id="btn-export-png" class="pill-icon-btn" title="Exporter l'image PNG">📷</button>
+    <button id="btn-theme" class="pill-icon-btn" title="Mode sombre / clair">🌙</button>
+  </div>
+
+  <!-- FLOATING LEFT GLASSMORPHIC STUDIO DRAWER -->
+  <aside class="drawer glass" id="drawer">
+    <div class="drawer-header">
+      <div class="brand">
+        <div class="brand-mark">∇</div>
+        <div>
+          <div class="brand-title">Calc3D Studio</div>
+          <div class="brand-sub">Calcul différentiel & intégral</div>
+        </div>
+      </div>
+      <button id="btn-close-drawer" class="btn ghost sm" title="Masquer le panneau pour vue plein écran">✕</button>
+    </div>
+
+    <nav class="nav-tabs" id="nav-tabs">
+      <button class="nav-tab active" data-tab="functions"><span class="tab-ico">ƒ</span>Fonctions</button>
+      <button class="nav-tab" data-tab="domains"><span class="tab-ico">Ω</span>Domaines</button>
+      <button class="nav-tab" data-tab="integrals"><span class="tab-ico">∬</span>Intégrales</button>
+      <button class="nav-tab" data-tab="operators"><span class="tab-ico">∇</span>Opérateurs</button>
+      <button class="nav-tab" data-tab="presets"><span class="tab-ico">★</span>Exemples</button>
+    </nav>
+
+    <div class="drawer-body">
+      <!-- ================= TAB 1: FONCTIONS ================= -->
+      <section class="tab-panel active" id="tab-functions">
+        <div class="card">
+          <div class="input-row">
+            <select id="new-obj-type">
+              <option value="explicit-2d">Surface Cartésienne : z = f(x, y)</option>
+              <option value="polar-surf">Surface Polaire : z = f(r, θ)</option>
+              <option value="cyl-surf">Surface Cylindrique : r = g(θ, z)</option>
+              <option value="sph-surf">Surface Sphérique : ρ = h(θ, φ)</option>
+              <option value="implicit-3d">Surface Implicite : F(x, y, z) = 0</option>
+              <option value="param-surf">Surface Paramétrique : S(u, v)</option>
+              <option value="param-curve">Courbe 3D : r(t) + Frenet</option>
+              <option value="func-1d">Courbe 1D : y = f(x) + Taylor</option>
+            </select>
+            <button class="btn primary" id="btn-add-obj">+ Ajouter</button>
+          </div>
+        </div>
+
+        <div id="functions-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </section>
+
+      <!-- ================= TAB 2: DOMAINES & RÉGIONS ================= -->
+      <section class="tab-panel" id="tab-domains">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Définir un domaine / une région</span>
+            <label class="chk-label"><input type="checkbox" id="dom-visible" /> Afficher</label>
+          </div>
+
+          <div class="symbol-bar" id="dom-symbols">
+            <button class="sym-btn" data-ins=" <= ">≤</button>
+            <button class="sym-btn" data-ins=" >= ">≥</button>
+            <button class="sym-btn" data-ins=" et ">et</button>
+            <button class="sym-btn" data-ins=" ou ">ou</button>
+            <button class="sym-btn" data-ins="pi">π</button>
+            <button class="sym-btn" data-ins="theta">θ</button>
+            <button class="sym-btn" data-ins="phi">φ</button>
+            <button class="sym-btn" data-ins="rho">ρ</button>
+            <button class="sym-btn" data-ins="sqrt()">√()</button>
+            <button class="sym-btn" data-ins="^2">²</button>
+          </div>
+
+          <textarea id="dom-input" class="domain-input" placeholder="Ex: x^2 + y^2 <= 4 et y >= x">x^2 + y^2 <= 4 et y >= x</textarea>
+
+          <details class="subtle-details">
+            <summary>Options d'affichage du domaine</summary>
+            <div class="details-body">
+              <div class="grid-2">
+                <div>
+                  <span class="field-label">Dimension</span>
+                  <select id="dom-mode">
+                    <option value="auto">Automatique (2D / 3D)</option>
+                    <option value="2d">Domaine 2D (XY)</option>
+                    <option value="3d">Région 3D (Volume E)</option>
+                  </select>
+                </div>
+                <div>
+                  <span class="field-label">Couleur & Opacité</span>
+                  <div class="input-row">
+                    <input type="color" id="dom-color" value="#10b981" style="width:40px;height:34px;padding:3px;" />
+                    <input type="range" id="dom-opacity" min="0.15" max="0.9" step="0.05" value="0.52" style="flex:1;" />
+                  </div>
+                </div>
+              </div>
+              <label class="chk-label"><input type="checkbox" id="dom-extrude" checked /> Extruder jusqu'à z = f(x, y)</label>
+              <label class="chk-label"><input type="checkbox" id="dom-clip-surface" /> Restreindre la surface principale à D</label>
+            </div>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Retranscription mathématique</span>
+            <span class="badge emerald" id="dom-dim-badge">Domaine 2D</span>
+          </div>
+          <div id="dom-error" class="error-box" style="display:none;"></div>
+          <div id="dom-latex" class="math-preview"></div>
+          <div class="result-hero">
+            <div>
+              <div style="font-size:11.5px;color:var(--ink-muted);font-weight:600;" id="dom-measure-label">Aire estimée (D)</div>
+              <div style="font-size:10.5px;color:var(--ink-muted);">Estimation numérique sur la région</div>
+            </div>
+            <div class="result-num" id="dom-measure-val">—</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="card-title">Exemples rapides</span>
+          <div class="preset-grid" id="dom-presets"></div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: INTÉGRALES ================= -->
+      <section class="tab-panel" id="tab-integrals">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Intégrale & Coordonnées</span>
+            <label class="chk-label"><input type="checkbox" id="int-visible" /> Afficher en 3D</label>
+          </div>
+          <div class="mode-pills" id="int-mode-pills">
+            <button class="mode-pill" data-imode="1d-cart">∫ dx</button>
+            <button class="mode-pill" data-imode="1d-polar">∫ Aire Polaire</button>
+            <button class="mode-pill active" data-imode="2d-cart-dydx">∬ dy dx</button>
+            <button class="mode-pill" data-imode="2d-cart-dxdy">∬ dx dy</button>
+            <button class="mode-pill" data-imode="2d-polar">∬ Polaire</button>
+            <button class="mode-pill" data-imode="3d-cart">∭ Cartésien</button>
+            <button class="mode-pill" data-imode="3d-cyl">∭ Cylindrique</button>
+            <button class="mode-pill" data-imode="3d-sph">∭ Sphérique</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Indices & Intégrande éditables</span>
+            <button class="btn sm" id="btn-fubini-swap" style="display:none;">⇄ Fubini</button>
+          </div>
+
+          <div class="integral-editor-box" id="int-editor-box"></div>
+          <div id="int-error" class="error-box" style="display:none;"></div>
+          <div id="int-latex" class="math-preview"></div>
+
+          <div class="result-hero">
+            <div>
+              <div style="font-size:11.5px;color:var(--ink-muted);font-weight:700;">Valeur numérique</div>
+              <div style="font-size:11px;color:var(--ink-muted);" id="int-measure-sub"></div>
+            </div>
+            <div class="result-num" id="int-result-val">—</div>
+          </div>
+
+          <details class="subtle-details" open>
+            <summary>Tranche de Fubini, Riemann & Jacobien</summary>
+            <div class="details-body">
+              <div class="func-controls">
+                <label class="chk-label"><input type="checkbox" id="int-show-slice" checked /> <span id="int-slice-label">Tranche / Élément dV</span></label>
+                <label class="chk-label" id="int-riemann-wrap"><input type="checkbox" id="int-show-riemann" /> Sommes de Riemann</label>
+              </div>
+              <div class="slider-row">
+                <span>Position</span>
+                <input type="range" id="int-slice-pos" min="0.05" max="0.95" step="0.01" value="0.5" />
+                <span class="slider-val" id="int-slice-val">50%</span>
+              </div>
+              <div class="slider-row" id="int-riemann-n-row" style="display:none;">
+                <span>Subdivisions</span>
+                <input type="range" id="int-riemann-n" min="3" max="24" step="1" value="8" />
+                <span class="slider-val" id="int-riemann-n-val">8</span>
+              </div>
+              <div id="int-jacobian-note" class="math-preview left" style="font-size:12px;"></div>
+            </div>
+          </details>
+        </div>
+
+        <div class="card">
+          <span class="card-title">Intégrales classiques</span>
+          <div class="preset-grid" id="int-presets"></div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 4: OPÉRATEURS (∂, ∇, H, Δ, ∇·, ∇×) ================= -->
+      <section class="tab-panel" id="tab-operators">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Dérivées partielles, ∇f & Plan tangent</span>
+            <label class="chk-label"><input type="checkbox" id="op-visible" /> Activer</label>
+          </div>
+          <div>
+            <span class="field-label">Fonction f(x, y)</span>
+            <input type="text" id="op-expr" value="0.35*(x^2 - y^2)" />
+          </div>
+
+          <div class="slider-row">
+            <span>Point x₀</span>
+            <input type="range" id="op-x0" min="-4" max="4" step="0.05" value="1.2" />
+            <span class="slider-val" id="op-x0-val">1.20</span>
+          </div>
+          <div class="slider-row">
+            <span>Point y₀</span>
+            <input type="range" id="op-y0" min="-4" max="4" step="0.05" value="0.8" />
+            <span class="slider-val" id="op-y0-val">0.80</span>
+          </div>
+          <div class="slider-row">
+            <span>Direction α</span>
+            <input type="range" id="op-angle" min="0" max="360" step="2" value="35" />
+            <span class="slider-val" id="op-angle-val">35°</span>
+          </div>
+
+          <div class="op-grid-toggles">
+            <label class="chk-label"><input type="checkbox" id="op-partials" checked /> Tranches ∂f/∂x, ∂f/∂y</label>
+            <label class="chk-label"><input type="checkbox" id="op-tangent" checked /> Plan tangent T_P</label>
+            <label class="chk-label"><input type="checkbox" id="op-grad" checked /> Gradient ∇f</label>
+            <label class="chk-label"><input type="checkbox" id="op-grad-field" /> Champ ∇f (2D)</label>
+            <label class="chk-label"><input type="checkbox" id="op-directional" checked /> Dérivée dir. D_u f</label>
+            <label class="chk-label"><input type="checkbox" id="op-level-p" checked /> Niveau en P</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="card-title">Formules exactes & valeurs en P</span>
+          <div id="op-sym-grad" class="math-preview left"></div>
+          <div id="op-num-vals" class="math-preview left"></div>
+          <div id="op-tangent-eq" class="math-preview left"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Hessienne H, Laplacien Δf & Extrema</span>
+            <button class="btn sm primary" id="btn-find-crit">🔍 Extrema</button>
+          </div>
+          <div id="op-hessian-math" class="math-preview"></div>
+          <div style="font-size:12px;font-weight:600;padding:8px 10px;border-radius:9px;background:var(--glass-strong);border:1px solid var(--border);" id="op-nature-box">—</div>
+          <div id="op-crit-list" class="crit-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Champ 3D : Divergence ∇·F⃗ & Rotationnel ∇×F⃗</span>
+            <label class="chk-label"><input type="checkbox" id="vf-visible" /> Afficher</label>
+          </div>
+          <div class="grid-3">
+            <div><span class="field-label">P(x,y,z)</span><input type="text" id="vf-p" value="-y" /></div>
+            <div><span class="field-label">Q(x,y,z)</span><input type="text" id="vf-q" value="x" /></div>
+            <div><span class="field-label">R(x,y,z)</span><input type="text" id="vf-r" value="0.3*z" /></div>
+          </div>
+          <div class="grid-3">
+            <div><span class="field-label">x₀</span><input type="number" id="vf-x0" value="1" step="0.5" /></div>
+            <div><span class="field-label">y₀</span><input type="number" id="vf-y0" value="1" step="0.5" /></div>
+            <div><span class="field-label">z₀</span><input type="number" id="vf-z0" value="1" step="0.5" /></div>
+          </div>
+          <div id="vf-results" class="math-preview left"></div>
+          <div class="mode-pills" id="vf-presets">
+            <button class="mode-pill" data-vf="-y|x|0">Vortex</button>
+            <button class="mode-pill" data-vf="x|y|z">Source radiale</button>
+            <button class="mode-pill" data-vf="-x|-y|-z">Puits</button>
+            <button class="mode-pill" data-vf="y*z|x*z|x*y">Conservatif</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 5: EXEMPLES LMAT1121 ================= -->
+      <section class="tab-panel" id="tab-presets">
+        <div id="full-presets-container" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- SUBTLE BOTTOM-LEFT COORDINATE REFERENCE & LIVE COORDS -->
+  <div class="bottom-left-hud glass">
+    <div id="coord-formula-math" class="hud-formula"></div>
+    <div id="hud-coords" class="hud-coords">Glisser : orbiter · Molette : zoom · Double-clic : recentrer</div>
+  </div>
+
+  <!-- FLOATING BOTTOM-RIGHT CAMERA PRESETS -->
+  <div class="bottom-right-bar glass">
+    <button class="pill-icon-btn" data-cam="iso">3D</button>
+    <button class="pill-icon-btn" data-cam="xy">XY</button>
+    <button class="pill-icon-btn" data-cam="xz">XZ</button>
+    <button class="pill-icon-btn" data-cam="yz">YZ</button>
+  </div>
+
+  <script>
+/**
+ * Calc3D Math Engine
+ * Parser, AST, LaTeX transcriber, symbolic differentiator, domain evaluator,
+ * Gauss-Legendre 1D/2D/3D integrator, Hessian & critical point analyzer,
+ * and 3D vector calculus operators (grad, div, curl, Laplacian).
+ */
+(function (global) {
+  'use strict';
+
+  const FUNCTIONS = new Set([
+    'sin', 'cos', 'tan', 'sec', 'csc', 'cot',
+    'asin', 'acos', 'atan', 'atan2',
+    'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh',
+    'ln', 'log', 'log10', 'log2', 'exp',
+    'sqrt', 'cbrt', 'abs', 'sign', 'floor', 'ceil', 'round',
+    'min', 'max', 'sinc', 'heaviside'
+  ]);
+
+  const CONSTANTS = {
+    pi: Math.PI,
+    e: Math.E,
+    tau: Math.PI * 2
+  };
+
+  // Pre-normalize French/Unicode math inputs
+  function normalizeInput(raw) {
+    if (typeof raw !== 'string') return '';
+    return raw
+      .replace(/−|–|—/g, '-')
+      .replace(/×|·/g, '*')
+      .replace(/÷/g, '/')
+      .replace(/π/g, 'pi')
+      .replace(/θ/g, 'theta')
+      .replace(/φ|ϕ/g, 'phi')
+      .replace(/ρ/g, 'rho')
+      .replace(/²/g, '^2')
+      .replace(/³/g, '^3')
+      .replace(/⁴/g, '^4')
+      .replace(/√\s*\(/g, 'sqrt(')
+      .replace(/√\s*([a-zA-Z0-9_.]+)/g, 'sqrt($1)')
+      .replace(/\barcsin\b/gi, 'asin')
+      .replace(/\barccos\b/gi, 'acos')
+      .replace(/\barctan\b/gi, 'atan')
+      .replace(/\bargsh\b/gi, 'asinh')
+      .replace(/\bargch\b/gi, 'acosh')
+      .replace(/\bargth\b/gi, 'atanh')
+      .replace(/\bsh\b/g, 'sinh')
+      .replace(/\bch\b/g, 'cosh')
+      .replace(/\bth\b/g, 'tanh')
+      .replace(/\*\*/g, '^')
+      .trim();
+  }
+
+  // Tokenizer with implicit multiplication insertion
+  function tokenize(input) {
+    const src = normalizeInput(input);
+    const raw = [];
+    let i = 0;
+
+    while (i < src.length) {
+      const ch = src[i];
+      if (/\s/.test(ch)) {
+        i++;
+        continue;
+      }
+      if (/[0-9.]/.test(ch)) {
+        let num = '';
+        let hasDot = false;
+        while (i < src.length && /[0-9.]/.test(src[i])) {
+          if (src[i] === '.') {
+            if (hasDot) break;
+            hasDot = true;
+          }
+          num += src[i++];
+        }
+        // Scientific notation e.g. 1e-5
+        if (i < src.length && (src[i] === 'e' || src[i] === 'E')) {
+          const next = src[i + 1];
+          if (/[0-9]/.test(next) || ((next === '+' || next === '-') && /[0-9]/.test(src[i + 2]))) {
+            num += src[i++];
+            if (src[i] === '+' || src[i] === '-') num += src[i++];
+            while (i < src.length && /[0-9]/.test(src[i])) num += src[i++];
+          }
+        }
+        raw.push({ type: 'num', value: parseFloat(num) });
+        continue;
+      }
+      if (/[a-zA-Z_]/.test(ch)) {
+        let id = '';
+        while (i < src.length && /[a-zA-Z0-9_]/.test(src[i])) {
+          id += src[i++];
+        }
+        const lower = id.toLowerCase();
+        if (FUNCTIONS.has(lower)) {
+          raw.push({ type: 'func', value: lower });
+        } else if (lower === 'pi' || lower === 'theta' || lower === 'phi' || lower === 'rho' || lower === 'tau') {
+          raw.push({ type: 'id', value: lower });
+        } else if (id.length > 1 && !['x0', 'y0', 'z0', 'r0'].includes(lower) && /^[xyztuvrpe]+$/i.test(id)) {
+          // Split juxtaposed single-letter variables like "xy", "xyz", "rcos" handled separately
+          for (let k = 0; k < id.length; k++) {
+            raw.push({ type: 'id', value: id[k].toLowerCase() });
+          }
+        } else {
+          raw.push({ type: 'id', value: lower });
+        }
+        continue;
+      }
+      if ('+-*/^(),|'.includes(ch)) {
+        raw.push({ type: 'op', value: ch });
+        i++;
+        continue;
+      }
+      throw new Error(`Caractère inattendu : "${ch}"`);
+    }
+
+    // Insert implicit multiplication tokens
+    const tokens = [];
+    for (let k = 0; k < raw.length; k++) {
+      const cur = raw[k];
+      if (tokens.length > 0) {
+        const prev = tokens[tokens.length - 1];
+        const prevCanMul =
+          prev.type === 'num' ||
+          prev.type === 'id' ||
+          (prev.type === 'op' && prev.value === ')');
+        const curCanMul =
+          cur.type === 'id' ||
+          cur.type === 'func' ||
+          (cur.type === 'op' && cur.value === '(') ||
+          cur.type === 'num';
+        if (prevCanMul && curCanMul) {
+          tokens.push({ type: 'op', value: '*' });
+        }
+      }
+      tokens.push(cur);
+    }
+    return tokens;
+  }
+
+  // Recursive descent parser
+  function parseExpr(str) {
+    const tokens = tokenize(str);
+    if (tokens.length === 0) throw new Error('Expression vide');
+    let pos = 0;
+
+    function peek() {
+      return tokens[pos] || null;
+    }
+    function consume() {
+      return tokens[pos++];
+    }
+    function expectOp(v) {
+      const t = consume();
+      if (!t || t.type !== 'op' || t.value !== v) {
+        throw new Error(`Attendu "${v}"`);
+      }
+    }
+
+    function parseAddSub() {
+      let left = parseMulDiv();
+      while (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+        const op = consume().value;
+        const right = parseMulDiv();
+        left = { type: 'bin', op, left, right };
+      }
+      return left;
+    }
+
+    function parseMulDiv() {
+      let left = parseUnary();
+      while (peek() && peek().type === 'op' && (peek().value === '*' || peek().value === '/')) {
+        const op = consume().value;
+        const right = parseUnary();
+        left = { type: 'bin', op, left, right };
+      }
+      return left;
+    }
+
+    function parseUnary() {
+      if (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+        const op = consume().value;
+        const arg = parseUnary();
+        return op === '+' ? arg : { type: 'unary', op: '-', arg };
+      }
+      return parsePower();
+    }
+
+    function parsePower() {
+      let base = parsePrimary();
+      if (peek() && peek().type === 'op' && peek().value === '^') {
+        consume();
+        const exp = parseUnary(); // right-associative and allows x^-2
+        return { type: 'bin', op: '^', left: base, right: exp };
+      }
+      return base;
+    }
+
+    function parsePrimary() {
+      const t = peek();
+      if (!t) throw new Error('Fin d’expression inattendue');
+
+      if (t.type === 'num') {
+        consume();
+        return { type: 'num', value: t.value };
+      }
+      if (t.type === 'id') {
+        consume();
+        if (t.value in CONSTANTS) {
+          return { type: 'const', name: t.value, value: CONSTANTS[t.value] };
+        }
+        return { type: 'var', name: t.value };
+      }
+      if (t.type === 'func') {
+        const name = consume().value;
+        if (peek() && peek().type === 'op' && peek().value === '(') {
+          consume();
+          const args = [];
+          if (!(peek() && peek().type === 'op' && peek().value === ')')) {
+            args.push(parseAddSub());
+            while (peek() && peek().type === 'op' && peek().value === ',') {
+              consume();
+              args.push(parseAddSub());
+            }
+          }
+          expectOp(')');
+          return { type: 'call', name, args };
+        }
+        // Allow sin x without parentheses for convenience
+        const arg = parsePower();
+        return { type: 'call', name, args: [arg] };
+      }
+      if (t.type === 'op' && t.value === '(') {
+        consume();
+        const inner = parseAddSub();
+        expectOp(')');
+        return inner;
+      }
+      if (t.type === 'op' && t.value === '|') {
+        consume();
+        const inner = parseAddSub();
+        expectOp('|');
+        return { type: 'call', name: 'abs', args: [inner] };
+      }
+      throw new Error(`Jeton inattendu : "${t.value}"`);
+    }
+
+    const ast = parseAddSub();
+    if (pos < tokens.length) {
+      throw new Error(`Jeton superflu : "${tokens[pos].value}"`);
+    }
+    return ast;
+  }
+
+  // Extract variable names referenced in an AST
+  function getVars(ast, out = new Set()) {
+    if (!ast) return out;
+    if (ast.type === 'var') out.add(ast.name);
+    else if (ast.type === 'unary') getVars(ast.arg, out);
+    else if (ast.type === 'bin') {
+      getVars(ast.left, out);
+      getVars(ast.right, out);
+    } else if (ast.type === 'call') {
+      ast.args.forEach(a => getVars(a, out));
+    }
+    return out;
+  }
+
+  // Convert AST to JavaScript expression string
+  function astToJS(node) {
+    switch (node.type) {
+      case 'num':
+        return Number.isFinite(node.value) ? `(${node.value})` : 'NaN';
+      case 'const':
+        return `(${node.value})`;
+      case 'var':
+        return `(__v.${node.name} ?? 0)`;
+      case 'unary':
+        return `(-(${astToJS(node.arg)}))`;
+      case 'bin': {
+        const l = astToJS(node.left);
+        const r = astToJS(node.right);
+        if (node.op === '^') return `Math.pow(${l}, ${r})`;
+        return `(${l} ${node.op} ${r})`;
+      }
+      case 'call': {
+        const a = node.args.map(astToJS);
+        switch (node.name) {
+          case 'sin': return `Math.sin(${a[0]})`;
+          case 'cos': return `Math.cos(${a[0]})`;
+          case 'tan': return `Math.tan(${a[0]})`;
+          case 'sec': return `(1/Math.cos(${a[0]}))`;
+          case 'csc': return `(1/Math.sin(${a[0]}))`;
+          case 'cot': return `(1/Math.tan(${a[0]}))`;
+          case 'asin': return `Math.asin(${a[0]})`;
+          case 'acos': return `Math.acos(${a[0]})`;
+          case 'atan': return `Math.atan(${a[0]})`;
+          case 'atan2': return `Math.atan2(${a[0]}, ${a[1] ?? 0})`;
+          case 'sinh': return `Math.sinh(${a[0]})`;
+          case 'cosh': return `Math.cosh(${a[0]})`;
+          case 'tanh': return `Math.tanh(${a[0]})`;
+          case 'asinh': return `Math.asinh(${a[0]})`;
+          case 'acosh': return `Math.acosh(${a[0]})`;
+          case 'atanh': return `Math.atanh(${a[0]})`;
+          case 'ln':
+          case 'log': return `Math.log(${a[0]})`;
+          case 'log10': return `Math.log10(${a[0]})`;
+          case 'log2': return `Math.log2(${a[0]})`;
+          case 'exp': return `Math.exp(${a[0]})`;
+          case 'sqrt': return `Math.sqrt(${a[0]})`;
+          case 'cbrt': return `Math.cbrt(${a[0]})`;
+          case 'abs': return `Math.abs(${a[0]})`;
+          case 'sign': return `Math.sign(${a[0]})`;
+          case 'floor': return `Math.floor(${a[0]})`;
+          case 'ceil': return `Math.ceil(${a[0]})`;
+          case 'round': return `Math.round(${a[0]})`;
+          case 'min': return `Math.min(${a.join(', ')})`;
+          case 'max': return `Math.max(${a.join(', ')})`;
+          case 'sinc': return `((__t=(${a[0]}), Math.abs(__t)<1e-8?1:Math.sin(__t)/__t))`;
+          case 'heaviside': return `((${a[0]}) >= 0 ? 1 : 0)`;
+          default: return 'NaN';
+        }
+      }
+      default:
+        return 'NaN';
+    }
+  }
+
+  function compileAST(ast) {
+    const body = `let __t; try { const __res = ${astToJS(ast)}; return Number.isFinite(__res) ? __res : NaN; } catch(e) { return NaN; }`;
+    return new Function('__v', body);
+  }
+
+  function compileExpr(str) {
+    try {
+      const ast = parseExpr(str);
+      const fn = compileAST(ast);
+      return {
+        ok: true,
+        ast,
+        vars: getVars(ast),
+        latex: astToLatex(ast),
+        fn,
+        eval: (varsObj) => fn(varsObj || {})
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err.message || 'Erreur de syntaxe',
+        ast: null,
+        vars: new Set(),
+        latex: '',
+        fn: () => NaN,
+        eval: () => NaN
+      };
+    }
+  }
+
+  function evalConst(str, fallback = 0) {
+    const c = compileExpr(String(str));
+    if (!c.ok) return fallback;
+    const v = c.eval({});
+    return Number.isFinite(v) ? v : fallback;
+  }
+
+  // Enrich variable context with Cartesian <-> Polar <-> Cylindrical <-> Spherical coordinates
+  function makeCoordScope(x, y, z = 0) {
+    const r = Math.hypot(x, y);
+    let theta = Math.atan2(y, x);
+    if (theta < 0) theta += 2 * Math.PI;
+    const rho = Math.hypot(x, y, z);
+    const phi = rho > 1e-12 ? Math.acos(Math.max(-1, Math.min(1, z / rho))) : 0;
+    return { x, y, z, r, theta, rho, phi };
+  }
+
+  function makePolarScope(r, theta, z = 0) {
+    const x = r * Math.cos(theta);
+    const y = r * Math.sin(theta);
+    const rho = Math.hypot(r, z);
+    const phi = rho > 1e-12 ? Math.acos(Math.max(-1, Math.min(1, z / rho))) : 0;
+    return { x, y, z, r, theta, rho, phi };
+  }
+
+  function makeSphericalScope(rho, theta, phi) {
+    const r = rho * Math.sin(phi);
+    const x = r * Math.cos(theta);
+    const y = r * Math.sin(theta);
+    const z = rho * Math.cos(phi);
+    return { x, y, z, r, theta, rho, phi };
+  }
+
+  // ===================== SYMBOLIC DIFFERENTIATION =====================
+  const N = (v) => ({ type: 'num', value: v });
+  const BIN = (op, left, right) => ({ type: 'bin', op, left, right });
+  const CALL = (name, args) => ({ type: 'call', name, args });
+  const NEG = (arg) => ({ type: 'unary', op: '-', arg });
+
+  function isNum(node, val) {
+    return node && node.type === 'num' && (val === undefined || Math.abs(node.value - val) < 1e-12);
+  }
+
+  function simplifyAST(node) {
+    if (!node) return N(0);
+    if (node.type === 'num' || node.type === 'var' || node.type === 'const') return node;
+    if (node.type === 'unary') {
+      const a = simplifyAST(node.arg);
+      if (a.type === 'num') return N(-a.value);
+      if (a.type === 'unary' && a.op === '-') return a.arg;
+      return NEG(a);
+    }
+    if (node.type === 'call') {
+      const args = node.args.map(simplifyAST);
+      if (args.every(a => a.type === 'num') && node.name === 'abs') {
+        return N(Math.abs(args[0].value));
+      }
+      return CALL(node.name, args);
+    }
+    if (node.type === 'bin') {
+      const l = simplifyAST(node.left);
+      const r = simplifyAST(node.right);
+      const op = node.op;
+      if (l.type === 'num' && r.type === 'num') {
+        if (op === '+') return N(l.value + r.value);
+        if (op === '-') return N(l.value - r.value);
+        if (op === '*') return N(l.value * r.value);
+        if (op === '/' && r.value !== 0) {
+          const q = l.value / r.value;
+          if (Number.isInteger(q)) return N(q);
+        }
+        if (op === '^' && Number.isInteger(r.value) && r.value >= 0 && r.value <= 6) {
+          return N(Math.pow(l.value, r.value));
+        }
+      }
+      if (op === '+') {
+        if (isNum(l, 0)) return r;
+        if (isNum(r, 0)) return l;
+        if (r.type === 'unary' && r.op === '-') return simplifyAST(BIN('-', l, r.arg));
+        if (r.type === 'num' && r.value < 0) return BIN('-', l, N(-r.value));
+      }
+      if (op === '-') {
+        if (isNum(r, 0)) return l;
+        if (isNum(l, 0)) return simplifyAST(NEG(r));
+        if (r.type === 'unary' && r.op === '-') return simplifyAST(BIN('+', l, r.arg));
+      }
+      if (op === '*') {
+        if (isNum(l, 0) || isNum(r, 0)) return N(0);
+        if (isNum(l, 1)) return r;
+        if (isNum(r, 1)) return l;
+        if (isNum(l, -1)) return simplifyAST(NEG(r));
+        if (isNum(r, -1)) return simplifyAST(NEG(l));
+        // Constant folding on associative products: c1 * (c2 * x)
+        if (l.type === 'num' && r.type === 'bin' && r.op === '*' && r.left.type === 'num') {
+          return simplifyAST(BIN('*', N(l.value * r.left.value), r.right));
+        }
+        if (r.type === 'num' && l.type !== 'num') {
+          return simplifyAST(BIN('*', r, l));
+        }
+      }
+      if (op === '/') {
+        if (isNum(l, 0)) return N(0);
+        if (isNum(r, 1)) return l;
+        if (isNum(r, -1)) return simplifyAST(NEG(l));
+      }
+      if (op === '^') {
+        if (isNum(r, 0)) return N(1);
+        if (isNum(r, 1)) return l;
+        if (isNum(l, 0)) return N(0);
+        if (isNum(l, 1)) return N(1);
+      }
+      return BIN(op, l, r);
+    }
+    return node;
+  }
+
+  function diffAST(node, v) {
+    if (!node) return N(0);
+    switch (node.type) {
+      case 'num':
+      case 'const':
+        return N(0);
+      case 'var':
+        return N(node.name === v ? 1 : 0);
+      case 'unary':
+        return simplifyAST(NEG(diffAST(node.arg, v)));
+      case 'bin': {
+        const u = node.left;
+        const w = node.right;
+        const du = diffAST(u, v);
+        const dw = diffAST(w, v);
+        switch (node.op) {
+          case '+': return simplifyAST(BIN('+', du, dw));
+          case '-': return simplifyAST(BIN('-', du, dw));
+          case '*': return simplifyAST(BIN('+', BIN('*', du, w), BIN('*', u, dw)));
+          case '/': return simplifyAST(BIN('/', BIN('-', BIN('*', du, w), BIN('*', u, dw)), BIN('^', w, N(2))));
+          case '^': {
+            const wHasV = getVars(w).has(v);
+            const uHasV = getVars(u).has(v);
+            if (!uHasV && !wHasV) return N(0);
+            if (!wHasV) {
+              return simplifyAST(BIN('*', BIN('*', w, BIN('^', u, simplifyAST(BIN('-', w, N(1))))), du));
+            }
+            if (!uHasV) {
+              return simplifyAST(BIN('*', BIN('*', node, CALL('ln', [u])), dw));
+            }
+            // General u^w: u^w * (w' ln(u) + w * u'/u)
+            return simplifyAST(BIN('*', node, BIN('+', BIN('*', dw, CALL('ln', [u])), BIN('*', w, BIN('/', du, u)))));
+          }
+        }
+        return N(0);
+      }
+      case 'call': {
+        const u = node.args[0];
+        const du = diffAST(u, v);
+        if (isNum(du, 0)) return N(0);
+        switch (node.name) {
+          case 'sin': return simplifyAST(BIN('*', CALL('cos', [u]), du));
+          case 'cos': return simplifyAST(BIN('*', NEG(CALL('sin', [u])), du));
+          case 'tan': return simplifyAST(BIN('/', du, BIN('^', CALL('cos', [u]), N(2))));
+          case 'asin': return simplifyAST(BIN('/', du, CALL('sqrt', [BIN('-', N(1), BIN('^', u, N(2)))])));
+          case 'acos': return simplifyAST(BIN('/', NEG(du), CALL('sqrt', [BIN('-', N(1), BIN('^', u, N(2)))])));
+          case 'atan': return simplifyAST(BIN('/', du, BIN('+', N(1), BIN('^', u, N(2)))));
+          case 'sinh': return simplifyAST(BIN('*', CALL('cosh', [u]), du));
+          case 'cosh': return simplifyAST(BIN('*', CALL('sinh', [u]), du));
+          case 'tanh': return simplifyAST(BIN('/', du, BIN('^', CALL('cosh', [u]), N(2))));
+          case 'exp': return simplifyAST(BIN('*', CALL('exp', [u]), du));
+          case 'ln':
+          case 'log': return simplifyAST(BIN('/', du, u));
+          case 'sqrt': return simplifyAST(BIN('/', du, BIN('*', N(2), CALL('sqrt', [u]))));
+          case 'cbrt': return simplifyAST(BIN('/', du, BIN('*', N(3), BIN('^', CALL('cbrt', [u]), N(2)))));
+          case 'abs': return simplifyAST(BIN('*', BIN('/', u, CALL('abs', [u])), du));
+          default: return N(0);
+        }
+      }
+      default:
+        return N(0);
+    }
+  }
+
+  // ===================== AST -> LATEX TRANSCRIBER =====================
+  function prec(node) {
+    if (!node) return 99;
+    if (node.type === 'bin') {
+      if (node.op === '+' || node.op === '-') return 1;
+      if (node.op === '*') return 2;
+      if (node.op === '/') return 3;
+      if (node.op === '^') return 4;
+    }
+    if (node.type === 'unary') return 2;
+    return 5;
+  }
+
+  function formatNumLatex(val) {
+    if (!Number.isFinite(val)) return '\\text{NaN}';
+    if (Math.abs(val) < 1e-12) return '0';
+    if (Math.abs(val - Math.PI) < 1e-7) return '\\pi';
+    if (Math.abs(val + Math.PI) < 1e-7) return '-\\pi';
+    if (Math.abs(val - Math.PI / 2) < 1e-7) return '\\frac{\\pi}{2}';
+    if (Math.abs(val - 2 * Math.PI) < 1e-7) return '2\\pi';
+    if (Number.isInteger(val)) return String(val);
+    return String(parseFloat(val.toFixed(4)));
+  }
+
+  function varToLatex(name) {
+    const map = {
+      pi: '\\pi',
+      theta: '\\theta',
+      phi: '\\varphi',
+      rho: '\\rho',
+      alpha: '\\alpha',
+      beta: '\\beta',
+      gamma: '\\gamma',
+      tau: '2\\pi'
+    };
+    return map[name] || name;
+  }
+
+  function astToLatex(node, parentPrec = 0) {
+    if (!node) return '';
+    switch (node.type) {
+      case 'num':
+        return formatNumLatex(node.value);
+      case 'const':
+        return node.name === 'pi' ? '\\pi' : node.name === 'tau' ? '2\\pi' : 'e';
+      case 'var':
+        return varToLatex(node.name);
+      case 'unary': {
+        const inner = astToLatex(node.arg, 3);
+        const res = `-${inner}`;
+        return parentPrec > 2 ? `\\left(${res}\\right)` : res;
+      }
+      case 'bin': {
+        const p = prec(node);
+        if (node.op === '/') {
+          return `\\frac{${astToLatex(node.left, 0)}}{${astToLatex(node.right, 0)}}`;
+        }
+        if (node.op === '^') {
+          let base = astToLatex(node.left, 5);
+          if (node.left.type === 'bin' || node.left.type === 'unary') {
+            base = `\\left(${astToLatex(node.left, 0)}\\right)`;
+          }
+          const exp = astToLatex(node.right, 0);
+          return `${base}^{${exp}}`;
+        }
+        if (node.op === '*') {
+          const l = astToLatex(node.left, 2);
+          const r = astToLatex(node.right, 2);
+          const needDot =
+            (node.right.type === 'num') ||
+            (node.left.type === 'num' && node.right.type === 'num') ||
+            (node.left.type === 'call' && node.right.type === 'call');
+          const sep = needDot ? ' \\cdot ' : ' ';
+          const res = `${l}${sep}${r}`;
+          return p < parentPrec ? `\\left(${res}\\right)` : res;
+        }
+        const l = astToLatex(node.left, p);
+        const r = astToLatex(node.right, node.op === '-' ? p + 1 : p);
+        const res = `${l} ${node.op} ${r}`;
+        return p < parentPrec ? `\\left(${res}\\right)` : res;
+      }
+      case 'call': {
+        const a0 = astToLatex(node.args[0], 0);
+        if (node.name === 'sqrt') return `\\sqrt{${a0}}`;
+        if (node.name === 'cbrt') return `\\sqrt[3]{${a0}}`;
+        if (node.name === 'abs') return `\\left|${a0}\\right|`;
+        if (node.name === 'exp') return `e^{${a0}}`;
+        const latexFuncs = {
+          sin: '\\sin', cos: '\\cos', tan: '\\tan', sec: '\\sec', csc: '\\csc', cot: '\\cot',
+          asin: '\\arcsin', acos: '\\arccos', atan: '\\arctan',
+          sinh: '\\sinh', cosh: '\\cosh', tanh: '\\tanh',
+          ln: '\\ln', log: '\\ln', log10: '\\log_{10}'
+        };
+        const fnName = latexFuncs[node.name] || `\\operatorname{${node.name}}`;
+        const allArgs = node.args.map(a => astToLatex(a, 0)).join(', ');
+        return `${fnName}\\left(${allArgs}\\right)`;
+      }
+      default:
+        return '';
+    }
+  }
+
+  function exprToLatex(str) {
+    const c = compileExpr(str);
+    return c.ok ? c.latex : str;
+  }
+
+  // ===================== DOMAIN / REGION PARSER =====================
+  function parseDomain(text, mode = 'auto') {
+    const cleaned = (text || '')
+      .replace(/≤/g, '<=')
+      .replace(/≥/g, '>=')
+      .replace(/∧|\\land/g, ' et ')
+      .replace(/∨|\\lor/g, ' ou ')
+      .replace(/&&/g, ' et ')
+      .replace(/\|\|/g, ' ou ')
+      .trim();
+
+    if (!cleaned) {
+      return { ok: false, error: 'Domaine vide', is3D: false, latex: '', clauses: [], evalSigned: () => 1 };
+    }
+
+    // Split top-level OR ("ou" / "or")
+    const orParts = cleaned.split(/\s+(?:ou|or)\s+/i).filter(Boolean);
+    const clauses = [];
+    const allVars = new Set();
+
+    try {
+      for (const orPart of orParts) {
+        // Split AND ("et", "and", ",", ";")
+        const andParts = orPart.split(/\s+(?:et|and)\s+|[,;]+/i).map(s => s.trim()).filter(Boolean);
+        const atoms = [];
+
+        for (const rawAtom of andParts) {
+          // Support chained inequalities: A <= B <= C
+          const opRegex = /(<=|>=|<|>|=)/g;
+          const parts = [];
+          const ops = [];
+          let lastIdx = 0;
+          let m;
+          while ((m = opRegex.exec(rawAtom)) !== null) {
+            parts.push(rawAtom.slice(lastIdx, m.index).trim());
+            ops.push(m[1]);
+            lastIdx = m.index + m[1].length;
+          }
+          parts.push(rawAtom.slice(lastIdx).trim());
+
+          if (ops.length === 0) {
+            throw new Error(`Aucune inégalité détectée dans "${rawAtom}" (utilisez <=, >=, <, >)`);
+          }
+
+          for (let i = 0; i < ops.length; i++) {
+            const lhsStr = parts[i];
+            const rhsStr = parts[i + 1];
+            const op = ops[i];
+            const lhs = compileExpr(lhsStr);
+            const rhs = compileExpr(rhsStr);
+            if (!lhs.ok) throw new Error(`Dans "${lhsStr}" : ${lhs.error}`);
+            if (!rhs.ok) throw new Error(`Dans "${rhsStr}" : ${rhs.error}`);
+            lhs.vars.forEach(v => allVars.add(v));
+            rhs.vars.forEach(v => allVars.add(v));
+
+            // g(p) <= 0 means condition is satisfied
+            let signedFn;
+            if (op === '<=' || op === '<') {
+              signedFn = (sc) => lhs.fn(sc) - rhs.fn(sc);
+            } else if (op === '>=' || op === '>') {
+              signedFn = (sc) => rhs.fn(sc) - lhs.fn(sc);
+            } else {
+              // Equality thin shell
+              signedFn = (sc) => Math.abs(lhs.fn(sc) - rhs.fn(sc)) - 0.08;
+            }
+
+            const opTex = op === '<=' ? '\\le' : op === '>=' ? '\\ge' : op;
+            atoms.push({
+              lhsStr, rhsStr, op,
+              signedFn,
+              latex: `${lhs.latex} ${opTex} ${rhs.latex}`,
+              usesTheta: lhs.vars.has('theta') || rhs.vars.has('theta')
+            });
+          }
+        }
+        clauses.push(atoms);
+      }
+
+      const is3D = mode === '3d' || (mode === 'auto' && (allVars.has('z') || allVars.has('rho') || allVars.has('phi')));
+      const usesPolar = allVars.has('r') || allVars.has('theta');
+      const usesSpherical = allVars.has('rho') || allVars.has('phi');
+
+      let setVar = is3D ? '(x, y, z) \\in \\mathbb{R}^3' : '(x, y) \\in \\mathbb{R}^2';
+      let setName = is3D ? 'E' : 'D';
+      if (usesSpherical && is3D) setVar = '(\\rho, \\theta, \\varphi) \\in \\mathbb{R}_+ \\times [0,2\\pi] \\times [0,\\pi]';
+      else if (usesPolar && is3D) setVar = '(r, \\theta, z) \\in \\mathbb{R}_+ \\times [0,2\\pi] \\times \\mathbb{R}';
+      else if (usesPolar && !is3D) setVar = '(r, \\theta) \\in \\mathbb{R}_+ \\times [0,2\\pi]';
+
+      const clauseLatex = clauses.map(atoms => {
+        const inner = atoms.map(a => a.latex).join(' \\;\\land\\; ');
+        return clauses.length > 1 ? `\\left(${inner}\\right)` : inner;
+      }).join(' \\;\\lor\\; ');
+
+      const fullLatex = `${setName} = \\left\\{ ${setVar} \\;\\middle|\\; ${clauseLatex} \\right\\}`;
+
+      // Evaluate signed field: <= 0 means inside the region.
+      // For angles (theta), check both [0, 2pi) and [-pi, pi) so conditions like -pi/2 <= theta <= pi/2 work naturally!
+      const usesThetaAny = clauses.some(c => c.some(a => a.usesTheta));
+
+      function evalClauseAtScope(atoms, sc) {
+        let maxG = -Infinity;
+        for (let i = 0; i < atoms.length; i++) {
+          const val = atoms[i].signedFn(sc);
+          if (!Number.isFinite(val)) return 1e6;
+          if (val > maxG) maxG = val;
+        }
+        return maxG;
+      }
+
+      function evalSigned(x, y, z = 0) {
+        const sc1 = makeCoordScope(x, y, z);
+        let best = Infinity;
+        for (let c = 0; c < clauses.length; c++) {
+          let g = evalClauseAtScope(clauses[c], sc1);
+          if (usesThetaAny && g > 0 && sc1.theta > Math.PI) {
+            const sc2 = Object.assign({}, sc1, { theta: sc1.theta - 2 * Math.PI });
+            const g2 = evalClauseAtScope(clauses[c], sc2);
+            if (g2 < g) g = g2;
+          }
+          if (g < best) best = g;
+        }
+        return best;
+      }
+
+      return {
+        ok: true,
+        is3D,
+        usesPolar,
+        usesSpherical,
+        vars: allVars,
+        latex: fullLatex,
+        clauses,
+        evalSigned,
+        contains: (x, y, z = 0) => evalSigned(x, y, z) <= 1e-9
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err.message || 'Erreur dans le domaine',
+        is3D: false,
+        latex: '',
+        clauses: [],
+        evalSigned: () => 1,
+        contains: () => false
+      };
+    }
+  }
+
+  // ===================== GAUSS-LEGENDRE QUADRATURE =====================
+  // 16-point Gauss-Legendre nodes & weights on [-1, 1]
+  const GL16_X = [
+    -0.9894009349916499, -0.9445750230732326, -0.8656312023878318, -0.7554044083550030,
+    -0.6178762444026438, -0.4580167776572274, -0.2816035507792589, -0.0950125098376374,
+     0.0950125098376374,  0.2816035507792589,  0.4580167776572274,  0.6178762444026438,
+     0.7554044083550030,  0.8656312023878318,  0.9445750230732326,  0.9894009349916499
+  ];
+  const GL16_W = [
+    0.0271524594117541, 0.0622535239386479, 0.0951585116824928, 0.1246289712555339,
+    0.1495959888165767, 0.1691565193950025, 0.1826034150449236, 0.1894506104550685,
+    0.1894506104550685, 0.1826034150449236, 0.1691565193950025, 0.1495959888165767,
+    0.1246289712555339, 0.0951585116824928, 0.0622535239386479, 0.0271524594117541
+  ];
+
+  // 8-point Gauss-Legendre for fast 3D integration (8^3 * sub-panels = very accurate & instant)
+  const GL8_X = [
+    -0.9602898564975363, -0.7966664774136267, -0.5255324099163290, -0.1834346424956498,
+     0.1834346424956498,  0.5255324099163290,  0.7966664774136267,  0.9602898564975363
+  ];
+  const GL8_W = [
+    0.1012285362903763, 0.2223810344533745, 0.3137066458778873, 0.3626837833783620,
+    0.3626837833783620, 0.3137066458778873, 0.2223810344533745, 0.1012285362903763
+  ];
+
+  function integrate1D(fn, a, b, panels = 4) {
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return NaN;
+    if (a === b) return 0;
+    const h = (b - a) / panels;
+    let total = 0;
+    for (let p = 0; p < panels; p++) {
+      const x0 = a + p * h;
+      const mid = x0 + 0.5 * h;
+      const half = 0.5 * h;
+      let sum = 0;
+      for (let i = 0; i < 16; i++) {
+        const val = fn(mid + half * GL16_X[i]);
+        if (Number.isFinite(val)) sum += GL16_W[i] * val;
+      }
+      total += half * sum;
+    }
+    return total;
+  }
+
+  function integrate2D(fn, a, b, v1Fn, v2Fn, panelsU = 2, panelsV = 2) {
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return NaN;
+    const hU = (b - a) / panelsU;
+    let total = 0;
+    for (let pu = 0; pu < panelsU; pu++) {
+      const uMid = a + (pu + 0.5) * hU;
+      const uHalf = 0.5 * hU;
+      for (let i = 0; i < 16; i++) {
+        const u = uMid + uHalf * GL16_X[i];
+        const v1 = v1Fn(u);
+        const v2 = v2Fn(u);
+        if (!Number.isFinite(v1) || !Number.isFinite(v2)) continue;
+        const hV = (v2 - v1) / panelsV;
+        let innerTotal = 0;
+        for (let pv = 0; pv < panelsV; pv++) {
+          const vMid = v1 + (pv + 0.5) * hV;
+          const vHalf = 0.5 * hV;
+          let sumV = 0;
+          for (let j = 0; j < 16; j++) {
+            const v = vMid + vHalf * GL16_X[j];
+            const val = fn(u, v);
+            if (Number.isFinite(val)) sumV += GL16_W[j] * val;
+          }
+          innerTotal += vHalf * sumV;
+        }
+        total += uHalf * GL16_W[i] * innerTotal;
+      }
+    }
+    return total;
+  }
+
+  function integrate3D(fn, a, b, v1Fn, v2Fn, w1Fn, w2Fn, panels = 2) {
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return NaN;
+    const hU = (b - a) / panels;
+    let total = 0;
+    for (let pu = 0; pu < panels; pu++) {
+      const uMid = a + (pu + 0.5) * hU;
+      const uHalf = 0.5 * hU;
+      for (let i = 0; i < 8; i++) {
+        const u = uMid + uHalf * GL8_X[i];
+        const v1 = v1Fn(u);
+        const v2 = v2Fn(u);
+        if (!Number.isFinite(v1) || !Number.isFinite(v2)) continue;
+        const hV = (v2 - v1) / panels;
+        let sumVTotal = 0;
+        for (let pv = 0; pv < panels; pv++) {
+          const vMid = v1 + (pv + 0.5) * hV;
+          const vHalf = 0.5 * hV;
+          for (let j = 0; j < 8; j++) {
+            const v = vMid + vHalf * GL8_X[j];
+            const w1 = w1Fn(u, v);
+            const w2 = w2Fn(u, v);
+            if (!Number.isFinite(w1) || !Number.isFinite(w2)) continue;
+            const wMid = 0.5 * (w1 + w2);
+            const wHalf = 0.5 * (w2 - w1);
+            let sumW = 0;
+            for (let k = 0; k < 8; k++) {
+              const w = wMid + wHalf * GL8_X[k];
+              const val = fn(u, v, w);
+              if (Number.isFinite(val)) sumW += GL8_W[k] * val;
+            }
+            sumVTotal += vHalf * GL8_W[j] * (wHalf * sumW);
+          }
+        }
+        total += uHalf * GL8_W[i] * sumVTotal;
+      }
+    }
+    return total;
+  }
+
+  // Unified integral solver for all modes (1D, 2D Cartesian/Fubini/Polar, 3D Cartesian/Cylindrical/Spherical)
+  function computeIntegral(cfg) {
+    const fComp = compileExpr(cfg.integrand || '1');
+    if (!fComp.ok) return { ok: false, error: `Intégrande : ${fComp.error}` };
+
+    const compileBound = (s, label) => {
+      const c = compileExpr(s);
+      if (!c.ok) throw new Error(`Borne ${label} : ${c.error}`);
+      return c;
+    };
+
+    try {
+      const mode = cfg.mode;
+      const useJacobian = cfg.includeJacobian !== false;
+
+      if (mode === '1d-cart') {
+        const a = compileBound(cfg.a, 'inférieure');
+        const b = compileBound(cfg.b, 'supérieure');
+        const av = a.eval({}), bv = b.eval({});
+        const val = integrate1D((x) => fComp.fn(makeCoordScope(x, 0, 0)), av, bv, 6);
+        const latex = `\\int_{${a.latex}}^{${b.latex}} \\left(${fComp.latex}\\right)\\,dx`;
+        return { ok: true, value: val, latex, jacobianLatex: '1', bounds: { av, bv } };
+      }
+
+      if (mode === '1d-polar') {
+        const t1 = compileBound(cfg.a, 'θ₁');
+        const t2 = compileBound(cfg.b, 'θ₂');
+        const av = t1.eval({}), bv = t2.eval({});
+        const val = 0.5 * integrate1D((theta) => {
+          const r = fComp.fn({ theta, t: theta, x: theta });
+          return r * r;
+        }, av, bv, 6);
+        const latex = `\\frac{1}{2}\\int_{${t1.latex}}^{${t2.latex}} \\left(${fComp.latex}\\right)^2\\,d\\theta`;
+        return { ok: true, value: val, latex, jacobianLatex: '\\frac{1}{2}r(\\theta)^2', bounds: { av, bv } };
+      }
+
+      if (mode === '2d-cart-dydx') {
+        const x1 = compileBound(cfg.u1, 'x₁');
+        const x2 = compileBound(cfg.u2, 'x₂');
+        const y1 = compileBound(cfg.v1, 'y₁(x)');
+        const y2 = compileBound(cfg.v2, 'y₂(x)');
+        const av = x1.eval({}), bv = x2.eval({});
+        const val = integrate2D(
+          (x, y) => fComp.fn(makeCoordScope(x, y, 0)),
+          av, bv,
+          (x) => y1.fn({ x }),
+          (x) => y2.fn({ x }),
+          2, 2
+        );
+        const area = integrate2D(() => 1, av, bv, (x) => y1.fn({ x }), (x) => y2.fn({ x }), 2, 2);
+        const latex = `\\int_{${x1.latex}}^{${x2.latex}} \\int_{${y1.latex}}^{${y2.latex}} \\left(${fComp.latex}\\right)\\,dy\\,dx`;
+        return { ok: true, value: val, measure: area, measureLabel: 'Aire(D)', latex, jacobianLatex: '1' };
+      }
+
+      if (mode === '2d-cart-dxdy') {
+        const y1 = compileBound(cfg.u1, 'y₁');
+        const y2 = compileBound(cfg.u2, 'y₂');
+        const x1 = compileBound(cfg.v1, 'x₁(y)');
+        const x2 = compileBound(cfg.v2, 'x₂(y)');
+        const av = y1.eval({}), bv = y2.eval({});
+        const val = integrate2D(
+          (y, x) => fComp.fn(makeCoordScope(x, y, 0)),
+          av, bv,
+          (y) => x1.fn({ y }),
+          (y) => x2.fn({ y }),
+          2, 2
+        );
+        const area = integrate2D(() => 1, av, bv, (y) => x1.fn({ y }), (y) => x2.fn({ y }), 2, 2);
+        const latex = `\\int_{${y1.latex}}^{${y2.latex}} \\int_{${x1.latex}}^{${x2.latex}} \\left(${fComp.latex}\\right)\\,dx\\,dy`;
+        return { ok: true, value: val, measure: area, measureLabel: 'Aire(D)', latex, jacobianLatex: '1' };
+      }
+
+      if (mode === '2d-polar') {
+        const t1 = compileBound(cfg.u1, 'θ₁');
+        const t2 = compileBound(cfg.u2, 'θ₂');
+        const r1 = compileBound(cfg.v1, 'r₁(θ)');
+        const r2 = compileBound(cfg.v2, 'r₂(θ)');
+        const av = t1.eval({}), bv = t2.eval({});
+        const val = integrate2D(
+          (theta, r) => fComp.fn(makePolarScope(r, theta, 0)) * (useJacobian ? r : 1),
+          av, bv,
+          (theta) => r1.fn({ theta }),
+          (theta) => r2.fn({ theta }),
+          2, 2
+        );
+        const area = integrate2D((theta, r) => r, av, bv, (theta) => r1.fn({ theta }), (theta) => r2.fn({ theta }), 2, 2);
+        const jac = useJacobian ? 'r\\,' : '';
+        const latex = `\\int_{${t1.latex}}^{${t2.latex}} \\int_{${r1.latex}}^{${r2.latex}} \\left(${fComp.latex}\\right)\\,${jac}dr\\,d\\theta`;
+        return { ok: true, value: val, measure: area, measureLabel: 'Aire(D)', latex, jacobianLatex: 'r' };
+      }
+
+      if (mode === '3d-cart') {
+        const x1 = compileBound(cfg.u1, 'x₁');
+        const x2 = compileBound(cfg.u2, 'x₂');
+        const y1 = compileBound(cfg.v1, 'y₁(x)');
+        const y2 = compileBound(cfg.v2, 'y₂(x)');
+        const z1 = compileBound(cfg.w1, 'z₁(x,y)');
+        const z2 = compileBound(cfg.w2, 'z₂(x,y)');
+        const av = x1.eval({}), bv = x2.eval({});
+        const val = integrate3D(
+          (x, y, z) => fComp.fn(makeCoordScope(x, y, z)),
+          av, bv,
+          (x) => y1.fn({ x }),
+          (x) => y2.fn({ x }),
+          (x, y) => z1.fn({ x, y }),
+          (x, y) => z2.fn({ x, y }),
+          2
+        );
+        const vol = integrate3D(() => 1, av, bv, (x) => y1.fn({ x }), (x) => y2.fn({ x }), (x, y) => z1.fn({ x, y }), (x, y) => z2.fn({ x, y }), 2);
+        const latex = `\\int_{${x1.latex}}^{${x2.latex}} \\int_{${y1.latex}}^{${y2.latex}} \\int_{${z1.latex}}^{${z2.latex}} \\left(${fComp.latex}\\right)\\,dz\\,dy\\,dx`;
+        return { ok: true, value: val, measure: vol, measureLabel: 'Vol(E)', latex, jacobianLatex: '1' };
+      }
+
+      if (mode === '3d-cyl') {
+        const t1 = compileBound(cfg.u1, 'θ₁');
+        const t2 = compileBound(cfg.u2, 'θ₂');
+        const r1 = compileBound(cfg.v1, 'r₁(θ)');
+        const r2 = compileBound(cfg.v2, 'r₂(θ)');
+        const z1 = compileBound(cfg.w1, 'z₁(r,θ)');
+        const z2 = compileBound(cfg.w2, 'z₂(r,θ)');
+        const av = t1.eval({}), bv = t2.eval({});
+        const val = integrate3D(
+          (theta, r, z) => fComp.fn(makePolarScope(r, theta, z)) * (useJacobian ? r : 1),
+          av, bv,
+          (theta) => r1.fn({ theta }),
+          (theta) => r2.fn({ theta }),
+          (theta, r) => z1.fn(makePolarScope(r, theta, 0)),
+          (theta, r) => z2.fn(makePolarScope(r, theta, 0)),
+          2
+        );
+        const vol = integrate3D(
+          (theta, r) => r,
+          av, bv,
+          (theta) => r1.fn({ theta }),
+          (theta) => r2.fn({ theta }),
+          (theta, r) => z1.fn(makePolarScope(r, theta, 0)),
+          (theta, r) => z2.fn(makePolarScope(r, theta, 0)),
+          2
+        );
+        const jac = useJacobian ? 'r\\,' : '';
+        const latex = `\\int_{${t1.latex}}^{${t2.latex}} \\int_{${r1.latex}}^{${r2.latex}} \\int_{${z1.latex}}^{${z2.latex}} \\left(${fComp.latex}\\right)\\,${jac}dz\\,dr\\,d\\theta`;
+        return { ok: true, value: val, measure: vol, measureLabel: 'Vol(E)', latex, jacobianLatex: 'r' };
+      }
+
+      if (mode === '3d-sph') {
+        const t1 = compileBound(cfg.u1, 'θ₁');
+        const t2 = compileBound(cfg.u2, 'θ₂');
+        const p1 = compileBound(cfg.v1, 'φ₁(θ)');
+        const p2 = compileBound(cfg.v2, 'φ₂(θ)');
+        const r1 = compileBound(cfg.w1, 'ρ₁(θ,φ)');
+        const r2 = compileBound(cfg.w2, 'ρ₂(θ,φ)');
+        const av = t1.eval({}), bv = t2.eval({});
+        const val = integrate3D(
+          (theta, phi, rho) => fComp.fn(makeSphericalScope(rho, theta, phi)) * (useJacobian ? rho * rho * Math.sin(phi) : 1),
+          av, bv,
+          (theta) => p1.fn({ theta }),
+          (theta) => p2.fn({ theta }),
+          (theta, phi) => r1.fn({ theta, phi }),
+          (theta, phi) => r2.fn({ theta, phi }),
+          2
+        );
+        const vol = integrate3D(
+          (theta, phi, rho) => rho * rho * Math.sin(phi),
+          av, bv,
+          (theta) => p1.fn({ theta }),
+          (theta) => p2.fn({ theta }),
+          (theta, phi) => r1.fn({ theta, phi }),
+          (theta, phi) => r2.fn({ theta, phi }),
+          2
+        );
+        const jac = useJacobian ? '\\rho^2\\sin\\varphi\\,' : '';
+        const latex = `\\int_{${t1.latex}}^{${t2.latex}} \\int_{${p1.latex}}^{${p2.latex}} \\int_{${r1.latex}}^{${r2.latex}} \\left(${fComp.latex}\\right)\\,${jac}d\\rho\\,d\\varphi\\,d\\theta`;
+        return { ok: true, value: val, measure: vol, measureLabel: 'Vol(E)', latex, jacobianLatex: '\\rho^2 \\sin\\varphi' };
+      }
+
+      return { ok: false, error: 'Mode d’intégration inconnu' };
+    } catch (err) {
+      return { ok: false, error: err.message || 'Erreur de calcul' };
+    }
+  }
+
+  // ===================== DIFFERENTIAL OPERATORS & HESSIAN =====================
+  function analyzePoint2D(exprStr, x0, y0, angleRad = 0) {
+    const comp = compileExpr(exprStr);
+    if (!comp.ok) return { ok: false, error: comp.error };
+
+    const evalXY = (x, y) => comp.fn(makeCoordScope(x, y, 0));
+    const h = 1e-4;
+    const f0 = evalXY(x0, y0);
+    const fx = (evalXY(x0 + h, y0) - evalXY(x0 - h, y0)) / (2 * h);
+    const fy = (evalXY(x0, y0 + h) - evalXY(x0, y0 - h)) / (2 * h);
+    const fxx = (evalXY(x0 + h, y0) - 2 * f0 + evalXY(x0 - h, y0)) / (h * h);
+    const fyy = (evalXY(x0, y0 + h) - 2 * f0 + evalXY(x0, y0 - h)) / (h * h);
+    const fxy = (evalXY(x0 + h, y0 + h) - evalXY(x0 + h, y0 - h) - evalXY(x0 - h, y0 + h) + evalXY(x0 - h, y0 - h)) / (4 * h * h);
+
+    // Symbolic derivatives
+    let fxTex = '', fyTex = '', fxxTex = '', fyyTex = '', fxyTex = '';
+    try {
+      const dfx = diffAST(comp.ast, 'x');
+      const dfy = diffAST(comp.ast, 'y');
+      fxTex = astToLatex(dfx);
+      fyTex = astToLatex(dfy);
+      fxxTex = astToLatex(diffAST(dfx, 'x'));
+      fyyTex = astToLatex(diffAST(dfy, 'y'));
+      fxyTex = astToLatex(diffAST(dfx, 'y'));
+    } catch (e) { /* numeric fallback */ }
+
+    const gradNorm = Math.hypot(fx, fy);
+    const ux = Math.cos(angleRad);
+    const uy = Math.sin(angleRad);
+    const dirDeriv = fx * ux + fy * uy;
+    const laplacian = fxx + fyy;
+    const detH = fxx * fyy - fxy * fxy;
+    const trH = fxx + fyy;
+    const disc = Math.max(0, trH * trH - 4 * detH);
+    const eig1 = 0.5 * (trH + Math.sqrt(disc));
+    const eig2 = 0.5 * (trH - Math.sqrt(disc));
+
+    const isCritical = gradNorm < 5e-2;
+    let nature = 'Point ordinaire (∇f ≠ 0)';
+    let natureCode = 'regular';
+    if (isCritical) {
+      if (detH > 1e-4) {
+        nature = fxx > 0 ? 'Minimum local strict (det H > 0, fₓₓ > 0)' : 'Maximum local strict (det H > 0, fₓₓ < 0)';
+        natureCode = fxx > 0 ? 'min' : 'max';
+      } else if (detH < -1e-4) {
+        nature = 'Point-selle (det H < 0)';
+        natureCode = 'saddle';
+      } else {
+        nature = 'Cas dégénéré (det H = 0)';
+        natureCode = 'degenerate';
+      }
+    } else {
+      if (detH > 1e-4 && fxx > 0) nature += ' — localement convexe';
+      else if (detH > 1e-4 && fxx < 0) nature += ' — localement concave';
+      else if (detH < -1e-4) nature += ' — courbure hyperbolique (selle)';
+    }
+
+    const fmt = (n) => Number.isFinite(n) ? (Math.abs(n) < 1e-6 ? '0' : n.toFixed(3)) : 'NaN';
+    const signStr = (n, label) => {
+      if (!Number.isFinite(n) || Math.abs(n) < 1e-6) return '';
+      const s = n >= 0 ? ' + ' : ' - ';
+      return `${s}${Math.abs(n).toFixed(2)}${label}`;
+    };
+    const dxStr = Math.abs(x0) < 1e-6 ? 'x' : `(x ${x0 > 0 ? '-' : '+'} ${Math.abs(x0).toFixed(2)})`;
+    const dyStr = Math.abs(y0) < 1e-6 ? 'y' : `(y ${y0 > 0 ? '-' : '+'} ${Math.abs(y0).toFixed(2)})`;
+    const tangentPlaneLatex = `z = ${fmt(f0)}${signStr(fx, dxStr)}${signStr(fy, dyStr)}`;
+
+    return {
+      ok: true,
+      x0, y0, z0: f0,
+      fx, fy, fxx, fyy, fxy,
+      fxTex, fyTex, fxxTex, fyyTex, fxyTex,
+      gradNorm,
+      ux, uy, dirDeriv,
+      laplacian,
+      detH, trH, eig1, eig2,
+      isCritical, nature, natureCode,
+      tangentPlaneLatex
+    };
+  }
+
+  // Numerical 2D Critical Point Finder (multi-start Newton-Raphson on grad f = 0)
+  function findCriticalPoints2D(exprStr, xMin, xMax, yMin, yMax) {
+    const comp = compileExpr(exprStr);
+    if (!comp.ok) return [];
+    const evalXY = (x, y) => comp.fn(makeCoordScope(x, y, 0));
+    const h = 1e-4;
+    const gradAndH = (x, y) => {
+      const f0 = evalXY(x, y);
+      const fx = (evalXY(x + h, y) - evalXY(x - h, y)) / (2 * h);
+      const fy = (evalXY(x, y + h) - evalXY(x, y - h)) / (2 * h);
+      const fxx = (evalXY(x + h, y) - 2 * f0 + evalXY(x - h, y)) / (h * h);
+      const fyy = (evalXY(x, y + h) - 2 * f0 + evalXY(x, y - h)) / (h * h);
+      const fxy = (evalXY(x + h, y + h) - evalXY(x + h, y - h) - evalXY(x - h, y + h) + evalXY(x - h, y - h)) / (4 * h * h);
+      return { f0, fx, fy, fxx, fyy, fxy };
+    };
+
+    const found = [];
+    const steps = 9;
+    for (let i = 0; i <= steps; i++) {
+      for (let j = 0; j <= steps; j++) {
+        let x = xMin + (i / steps) * (xMax - xMin);
+        let y = yMin + (j / steps) * (yMax - yMin);
+        for (let iter = 0; iter < 18; iter++) {
+          const g = gradAndH(x, y);
+          if (!Number.isFinite(g.fx) || !Number.isFinite(g.fy)) break;
+          if (Math.hypot(g.fx, g.fy) < 1e-6) break;
+          const det = g.fxx * g.fyy - g.fxy * g.fxy;
+          if (Math.abs(det) < 1e-9) {
+            // Gradient descent fallback for degenerate points
+            x -= 0.05 * g.fx;
+            y -= 0.05 * g.fy;
+          } else {
+            const dx = (g.fyy * g.fx - g.fxy * g.fy) / det;
+            const dy = (-g.fxy * g.fx + g.fxx * g.fy) / det;
+            const stepNorm = Math.hypot(dx, dy);
+            const damp = stepNorm > 1 ? 1 / stepNorm : 1;
+            x -= damp * dx;
+            y -= damp * dy;
+          }
+          if (x < xMin - 0.5 || x > xMax + 0.5 || y < yMin - 0.5 || y > yMax + 0.5) break;
+        }
+        if (x < xMin || x > xMax || y < yMin || y > yMax) continue;
+        const g = gradAndH(x, y);
+        if (!Number.isFinite(g.f0) || Math.hypot(g.fx, g.fy) > 1e-3) continue;
+
+        // Deduplicate
+        if (found.some(pt => Math.hypot(pt.x - x, pt.y - y) < 0.12)) continue;
+        const detH = g.fxx * g.fyy - g.fxy * g.fxy;
+        let type = 'degenerate', label = 'Dégénéré (det H = 0)';
+        if (detH > 1e-3) {
+          type = g.fxx > 0 ? 'min' : 'max';
+          label = g.fxx > 0 ? 'Minimum local' : 'Maximum local';
+        } else if (detH < -1e-3) {
+          type = 'saddle';
+          label = 'Point-selle';
+        }
+        found.push({
+          x: Math.abs(x) < 1e-4 ? 0 : x,
+          y: Math.abs(y) < 1e-4 ? 0 : y,
+          z: Math.abs(g.f0) < 1e-4 ? 0 : g.f0,
+          detH, fxx: g.fxx, type, label
+        });
+      }
+    }
+    return found.slice(0, 15);
+  }
+
+  // ===================== 3D VECTOR FIELD OPERATORS (DIV, CURL) =====================
+  function analyzeVectorField3D(pStr, qStr, rStr, x0, y0, z0) {
+    const cP = compileExpr(pStr || '0');
+    const cQ = compileExpr(qStr || '0');
+    const cR = compileExpr(rStr || '0');
+    if (!cP.ok || !cQ.ok || !cR.ok) {
+      return { ok: false, error: cP.error || cQ.error || cR.error };
+    }
+    const evalF = (x, y, z) => {
+      const sc = makeCoordScope(x, y, z);
+      return [cP.fn(sc), cQ.fn(sc), cR.fn(sc)];
+    };
+    const h = 1e-4;
+    const F0 = evalF(x0, y0, z0);
+    const Fxp = evalF(x0 + h, y0, z0), Fxm = evalF(x0 - h, y0, z0);
+    const Fyp = evalF(x0, y0 + h, z0), Fym = evalF(x0, y0 - h, z0);
+    const Fzp = evalF(x0, y0, z0 + h), Fzm = evalF(x0, y0, z0 - h);
+
+    const dPx = (Fxp[0] - Fxm[0]) / (2 * h);
+    const dPy = (Fyp[0] - Fym[0]) / (2 * h);
+    const dPz = (Fzp[0] - Fzm[0]) / (2 * h);
+
+    const dQx = (Fxp[1] - Fxm[1]) / (2 * h);
+    const dQy = (Fyp[1] - Fym[1]) / (2 * h);
+    const dQz = (Fzp[1] - Fzm[1]) / (2 * h);
+
+    const dRx = (Fxp[2] - Fxm[2]) / (2 * h);
+    const dRy = (Fyp[2] - Fym[2]) / (2 * h);
+    const dRz = (Fzp[2] - Fzm[2]) / (2 * h);
+
+    const div = dPx + dQy + dRz;
+    const curl = [dRy - dQz, dPz - dRx, dQx - dPy];
+    const curlNorm = Math.hypot(curl[0], curl[1], curl[2]);
+
+    // Symbolic formulas
+    let divTex = '', curlTex = '';
+    try {
+      const symDiv = simplifyAST(BIN('+', BIN('+', diffAST(cP.ast, 'x'), diffAST(cQ.ast, 'y')), diffAST(cR.ast, 'z')));
+      divTex = astToLatex(symDiv);
+      const c1 = simplifyAST(BIN('-', diffAST(cR.ast, 'y'), diffAST(cQ.ast, 'z')));
+      const c2 = simplifyAST(BIN('-', diffAST(cP.ast, 'z'), diffAST(cR.ast, 'x')));
+      const c3 = simplifyAST(BIN('-', diffAST(cQ.ast, 'x'), diffAST(cP.ast, 'y')));
+      curlTex = `\\begin{pmatrix} ${astToLatex(c1)} \\\\ ${astToLatex(c2)} \\\\ ${astToLatex(c3)} \\end{pmatrix}`;
+    } catch (e) {}
+
+    return {
+      ok: true,
+      F0, div, curl, curlNorm,
+      divTex, curlTex,
+      evalF,
+      isSolenoidal: Math.abs(div) < 1e-4,
+      isIrrotational: curlNorm < 1e-4
+    };
+  }
+
+  // ===================== TAYLOR POLYNOMIAL 1D =====================
+  function taylorPoly1D(exprStr, x0, degree = 3) {
+    const comp = compileExpr(exprStr);
+    if (!comp.ok) return { ok: false, error: comp.error };
+    const n = Math.max(0, Math.min(7, degree));
+    const coeffs = [];
+    let curAst = comp.ast;
+    let fact = 1;
+    for (let k = 0; k <= n; k++) {
+      if (k > 1) fact *= k;
+      const fnK = compileAST(curAst);
+      const val = fnK({ x: x0 });
+      coeffs.push(val / fact);
+      if (k < n) curAst = diffAST(curAst, 'x');
+    }
+    const evalFn = (x) => {
+      const dx = x - x0;
+      let sum = 0;
+      let pow = 1;
+      for (let k = 0; k <= n; k++) {
+        sum += coeffs[k] * pow;
+        pow *= dx;
+      }
+      return sum;
+    };
+    const terms = [];
+    const dxTex = Math.abs(x0) < 1e-6 ? 'x' : `(x ${x0 > 0 ? '-' : '+'} ${Math.abs(x0).toFixed(2)})`;
+    for (let k = 0; k <= n; k++) {
+      const c = coeffs[k];
+      if (!Number.isFinite(c) || Math.abs(c) < 1e-5) continue;
+      const absC = parseFloat(Math.abs(c).toFixed(3));
+      const sign = terms.length === 0 ? (c < 0 ? '-' : '') : (c < 0 ? ' - ' : ' + ');
+      if (k === 0) terms.push(`${sign}${absC}`);
+      else if (k === 1) terms.push(`${sign}${absC === 1 ? '' : absC}${dxTex}`);
+      else terms.push(`${sign}${absC === 1 ? '' : absC}${dxTex}^{${k}}`);
+    }
+    const latex = `T_{${n}}(x) = ${terms.length ? terms.join('') : '0'}`;
+    return { ok: true, coeffs, evalFn, latex };
+  }
+
+  // Export public API
+  global.MathEngine = {
+    normalizeInput,
+    parseExpr,
+    compileExpr,
+    evalConst,
+    diffAST,
+    simplifyAST,
+    astToLatex,
+    exprToLatex,
+    makeCoordScope,
+    makePolarScope,
+    makeSphericalScope,
+    parseDomain,
+    integrate1D,
+    integrate2D,
+    integrate3D,
+    computeIntegral,
+    analyzePoint2D,
+    findCriticalPoints2D,
+    analyzeVectorField3D,
+    taylorPoly1D
+  };
+})(window);
+
+/**
+ * Calc3D Scene Engine v3 — Ultra-Reliable Retina 3D Engine
+ * Default: High-speed Retina HTML5 Canvas 3D renderer (zero WebGL/GPU failure risk).
+ * Optional: One-click WebGL 3D mode when Three.js is available.
+ * Smooth Z-up GeoGebra coordinate frame, Lambert + specular shading, seam-free quads,
+ * 3D Riemann prisms, Marching Tetrahedra 3D regions, contours, and damped spherical camera.
+ */
+(function (global) {
+  'use strict';
+
+  function toThree(x, y, z) {
+    return new THREE.Vector3(x, z, -y);
+  }
+  function fromThree(v) {
+    return { x: v.x, y: -v.z, z: v.y };
+  }
+
+  function sampleColormap(t, mapName = 'aurora') {
+    const u = Math.max(0, Math.min(1, Number.isFinite(t) ? t : 0.5));
+    const palettes = {
+      aurora: [
+        [0.18, 0.24, 0.62],
+        [0.14, 0.49, 0.82],
+        [0.14, 0.72, 0.78],
+        [0.44, 0.86, 0.68],
+        [0.96, 0.92, 0.58]
+      ],
+      ocean: [
+        [0.09, 0.22, 0.56],
+        [0.13, 0.46, 0.84],
+        [0.22, 0.70, 0.92],
+        [0.56, 0.87, 0.97],
+        [0.90, 0.97, 1.00]
+      ],
+      sunset: [
+        [0.25, 0.14, 0.54],
+        [0.64, 0.22, 0.56],
+        [0.91, 0.36, 0.38],
+        [0.98, 0.65, 0.28],
+        [0.99, 0.91, 0.56]
+      ],
+      viridis: [
+        [0.267, 0.005, 0.329],
+        [0.230, 0.322, 0.545],
+        [0.128, 0.567, 0.551],
+        [0.369, 0.789, 0.383],
+        [0.993, 0.906, 0.144]
+      ],
+      thermal: [
+        [0.16, 0.36, 0.85],
+        [0.32, 0.70, 0.92],
+        [0.95, 0.96, 0.98],
+        [0.96, 0.52, 0.28],
+        [0.82, 0.16, 0.24]
+      ]
+    };
+    const stops = palettes[mapName] || palettes.aurora;
+    const scaled = u * (stops.length - 1);
+    const idx = Math.min(stops.length - 2, Math.floor(scaled));
+    const frac = scaled - idx;
+    const a = stops[idx], b = stops[idx + 1];
+    return [
+      a[0] + (b[0] - a[0]) * frac,
+      a[1] + (b[1] - a[1]) * frac,
+      a[2] + (b[2] - a[2]) * frac
+    ];
+  }
+
+  function rgbCss(r, g, b, a = 1) {
+    return `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a})`;
+  }
+
+  function hexToRgb01(hex) {
+    const clean = (hex || '#3b82f6').replace('#', '');
+    const n = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+
+  function buildContourLines(evalFn, xMin, xMax, yMin, yMax, level, nx = 44, ny = 44) {
+    const dx = (xMax - xMin) / nx, dy = (yMax - yMin) / ny;
+    const vals = new Float32Array((nx + 1) * (ny + 1));
+    for (let j = 0; j <= ny; j++) {
+      const y = yMin + j * dy;
+      for (let i = 0; i <= nx; i++) vals[j * (nx + 1) + i] = evalFn(xMin + i * dx, y) - level;
+    }
+    const segs = [];
+    const interp = (a, b, va, vb) => Math.abs(vb - va) < 1e-12 ? 0.5 * (a + b) : a + (-va / (vb - va)) * (b - a);
+    for (let j = 0; j < ny; j++) {
+      const y0 = yMin + j * dy, y1 = y0 + dy;
+      for (let i = 0; i < nx; i++) {
+        const x0 = xMin + i * dx, x1 = x0 + dx;
+        const v00 = vals[j * (nx + 1) + i], v10 = vals[j * (nx + 1) + i + 1];
+        const v11 = vals[(j + 1) * (nx + 1) + i + 1], v01 = vals[(j + 1) * (nx + 1) + i];
+        if (!Number.isFinite(v00) || !Number.isFinite(v10) || !Number.isFinite(v11) || !Number.isFinite(v01)) continue;
+        const pts = [];
+        if ((v00 <= 0) !== (v10 <= 0)) pts.push([interp(x0, x1, v00, v10), y0]);
+        if ((v10 <= 0) !== (v11 <= 0)) pts.push([x1, interp(y0, y1, v10, v11)]);
+        if ((v11 <= 0) !== (v01 <= 0)) pts.push([interp(x1, x0, v11, v01), y1]);
+        if ((v01 <= 0) !== (v00 <= 0)) pts.push([x0, interp(y1, y0, v01, v00)]);
+        if (pts.length === 2) segs.push(pts[0], pts[1]);
+        else if (pts.length === 4) segs.push(pts[0], pts[1], pts[2], pts[3]);
+      }
+    }
+    return segs;
+  }
+
+  // Marching Tetrahedra for 3D Implicit Surfaces & 3D Inequality Regions
+  const TETS = [
+    [0, 5, 1, 6], [0, 1, 2, 6], [0, 2, 3, 6],
+    [0, 3, 7, 6], [0, 7, 4, 6], [0, 4, 5, 6]
+  ];
+  const CUBE_OFFSETS = [
+    [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0],
+    [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]
+  ];
+
+  function buildMarchingTetrahedra(evalField, bounds, res = 18, closeBoundary = false) {
+    const { xMin, xMax, yMin, yMax, zMin, zMax } = bounds;
+    const nx = res, ny = res, nz = res;
+    const dx = (xMax - xMin) / nx, dy = (yMax - yMin) / ny, dz = (zMax - zMin) / nz;
+    const strideY = nx + 1, strideZ = (nx + 1) * (ny + 1);
+    const grid = new Float32Array((nx + 1) * (ny + 1) * (nz + 1));
+
+    for (let k = 0; k <= nz; k++) {
+      const z = zMin + k * dz;
+      for (let j = 0; j <= ny; j++) {
+        const y = yMin + j * dy;
+        for (let i = 0; i <= nx; i++) {
+          let v = evalField(xMin + i * dx, y, z);
+          if (closeBoundary && (i === 0 || i === nx || j === 0 || j === ny || k === 0 || k === nz)) {
+            v = Math.max(0.05, Number.isFinite(v) ? v : 1);
+          }
+          grid[k * strideZ + j * strideY + i] = Number.isFinite(v) ? v : 1e6;
+        }
+      }
+    }
+
+    const tris = [];
+    const lerpPt = (p1, p2, v1, v2) => {
+      const d = v2 - v1;
+      const t = Math.abs(d) < 1e-12 ? 0.5 : Math.max(0, Math.min(1, -v1 / d));
+      return [p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1]), p1[2] + t * (p2[2] - p1[2])];
+    };
+    const corners = new Array(8), vals = new Float32Array(8);
+    for (let k = 0; k < nz; k++) {
+      for (let j = 0; j < ny; j++) {
+        for (let i = 0; i < nx; i++) {
+          let allPos = true, allNeg = true;
+          for (let c = 0; c < 8; c++) {
+            const v = grid[(k + CUBE_OFFSETS[c][2]) * strideZ + (j + CUBE_OFFSETS[c][1]) * strideY + (i + CUBE_OFFSETS[c][0])];
+            vals[c] = v;
+            if (v > 0) allNeg = false;
+            if (v <= 0) allPos = false;
+          }
+          if (allPos || allNeg) continue;
+          for (let c = 0; c < 8; c++) {
+            corners[c] = [
+              xMin + (i + CUBE_OFFSETS[c][0]) * dx,
+              yMin + (j + CUBE_OFFSETS[c][1]) * dy,
+              zMin + (k + CUBE_OFFSETS[c][2]) * dz
+            ];
+          }
+          for (let t = 0; t < 6; t++) {
+            const tet = TETS[t], inside = [], outside = [];
+            for (let m = 0; m < 4; m++) {
+              if (vals[tet[m]] <= 0) inside.push(tet[m]); else outside.push(tet[m]);
+            }
+            if (inside.length === 0 || inside.length === 4) continue;
+            if (inside.length === 1) {
+              const a = inside[0];
+              tris.push([
+                lerpPt(corners[a], corners[outside[0]], vals[a], vals[outside[0]]),
+                lerpPt(corners[a], corners[outside[1]], vals[a], vals[outside[1]]),
+                lerpPt(corners[a], corners[outside[2]], vals[a], vals[outside[2]])
+              ]);
+            } else if (inside.length === 3) {
+              const a = outside[0];
+              tris.push([
+                lerpPt(corners[a], corners[inside[0]], vals[a], vals[inside[0]]),
+                lerpPt(corners[a], corners[inside[2]], vals[a], vals[inside[2]]),
+                lerpPt(corners[a], corners[inside[1]], vals[a], vals[inside[1]])
+              ]);
+            } else {
+              const i0 = inside[0], i1 = inside[1], o0 = outside[0], o1 = outside[1];
+              const p00 = lerpPt(corners[i0], corners[o0], vals[i0], vals[o0]);
+              const p01 = lerpPt(corners[i0], corners[o1], vals[i0], vals[o1]);
+              const p10 = lerpPt(corners[i1], corners[o0], vals[i1], vals[o0]);
+              const p11 = lerpPt(corners[i1], corners[o1], vals[i1], vals[o1]);
+              tris.push([p00, p01, p11], [p00, p11, p10]);
+            }
+          }
+        }
+      }
+    }
+    return tris;
+  }
+
+  function addBoxQuads(out, cx, cy, cz, wx, wy, hz, rgb, alpha) {
+    const x0 = cx - wx / 2, x1 = cx + wx / 2;
+    const y0 = cy - wy / 2, y1 = cy + wy / 2;
+    const z0 = cz - hz / 2, z1 = cz + hz / 2;
+    out.push([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], rgb, alpha]);
+    out.push([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], rgb, alpha]);
+    out.push([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], rgb, alpha]);
+    out.push([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], rgb, alpha]);
+    out.push([[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1], rgb, alpha]);
+    out.push([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], rgb, alpha]);
+  }
+
+  class CalcScene3D {
+    constructor(container, opts = {}) {
+      this.container = container;
+      this.darkMode = false;
+      this.coordSystem = 'cartesian';
+      this.range = 4.5;
+      this.onSurfaceClick = null;
+      this.onHoverPoint = null;
+      this.onEngineChange = opts.onEngineChange || null;
+      this.useWebGL = false;
+      this.lastW = 0;
+      this.lastH = 0;
+      this.dirty = true;
+
+      // Damped spherical camera (Z-up math coordinates)
+      this.cam = {
+        yaw: -0.78, pitch: 0.54, dist: 13.5, target: [0, 0, 0],
+        tyaw: -0.78, tpitch: 0.54, tdist: 13.5, ttarget: [0, 0, 0]
+      };
+
+      // Scene data layers (math coordinates)
+      this.layers = {
+        basePlane: null,
+        gridLines: [],
+        gridArrows: [],
+        gridLabels: [],
+        surfaces: [],
+        domainQuads: [],
+        domainLines: [],
+        integralQuads: [],
+        integralLines: [],
+        integralLabels: [],
+        opItems: [],
+        vfItems: []
+      };
+
+      this._initCanvas();
+      this._bindControls();
+      this._observeResize();
+      this.buildCoordinateGrid('cartesian', this.range);
+      this._animate();
+    }
+
+    _initCanvas() {
+      while (this.container.firstChild) this.container.removeChild(this.container.firstChild);
+      const cvs = document.createElement('canvas');
+      cvs.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;';
+      this.container.appendChild(cvs);
+      this.canvas = cvs;
+      this.ctx = cvs.getContext('2d');
+      this.resize(true);
+      if (this.onEngineChange) this.onEngineChange('canvas3d');
+    }
+
+    resize(force = false) {
+      const w = Math.max(300, this.container.clientWidth || window.innerWidth || 900);
+      const h = Math.max(240, this.container.clientHeight || window.innerHeight || 650);
+      if (!force && w === this.lastW && h === this.lastH) return;
+      this.lastW = w;
+      this.lastH = h;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.canvas.width = Math.floor(w * dpr);
+      this.canvas.height = Math.floor(h * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.dirty = true;
+    }
+
+    _observeResize() {
+      window.addEventListener('resize', () => this.resize());
+      if (typeof ResizeObserver !== 'undefined') {
+        try { new ResizeObserver(() => this.resize()).observe(this.container); } catch (_) {}
+      }
+    }
+
+    _bindControls() {
+      const el = this.canvas;
+      let dragging = false, mode = 'orbit', lastX = 0, lastY = 0, downX = 0, downY = 0;
+
+      el.addEventListener('contextmenu', e => e.preventDefault());
+
+      const onDown = (clientX, clientY, button, shiftKey) => {
+        dragging = true;
+        mode = (button === 2 || shiftKey) ? 'pan' : 'orbit';
+        lastX = downX = clientX;
+        lastY = downY = clientY;
+      };
+      const onMove = (clientX, clientY, rawEvent) => {
+        if (dragging) {
+          const dx = clientX - lastX, dy = clientY - lastY;
+          lastX = clientX; lastY = clientY;
+          if (mode === 'orbit') {
+            this.cam.tyaw -= dx * 0.0078;
+            this.cam.tpitch = Math.max(-1.52, Math.min(1.52, this.cam.tpitch + dy * 0.0078));
+          } else {
+            const scale = this.cam.tdist * 0.0014;
+            const sy = Math.sin(this.cam.yaw), cy = Math.cos(this.cam.yaw);
+            this.cam.ttarget[0] += (-sy * dx) * scale;
+            this.cam.ttarget[1] += (cy * dx) * scale;
+            this.cam.ttarget[2] += dy * scale;
+          }
+          this.dirty = true;
+          return;
+        }
+        if (this.onHoverPoint && rawEvent) {
+          this.onHoverPoint(this._pickXY(clientX, clientY));
+        }
+      };
+      const onUp = (clientX, clientY, button) => {
+        const moved = Math.hypot(clientX - downX, clientY - downY);
+        dragging = false;
+        if (moved < 5 && button === 0 && this.onSurfaceClick) {
+          const hit = this._pickXY(clientX, clientY);
+          if (hit) this.onSurfaceClick(hit);
+        }
+      };
+
+      el.addEventListener('mousedown', e => onDown(e.clientX, e.clientY, e.button, e.shiftKey));
+      window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY, e));
+      window.addEventListener('mouseup', e => { if (dragging) onUp(e.clientX, e.clientY, e.button); });
+
+      // Touch support (iPad / trackpad touch)
+      el.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+          const t = e.touches[0];
+          onDown(t.clientX, t.clientY, 0, false);
+        }
+      }, { passive: true });
+      el.addEventListener('touchmove', e => {
+        if (e.touches.length === 1 && dragging) {
+          e.preventDefault();
+          const t = e.touches[0];
+          onMove(t.clientX, t.clientY, null);
+        }
+      }, { passive: false });
+      el.addEventListener('touchend', () => { dragging = false; });
+
+      el.addEventListener('wheel', e => {
+        e.preventDefault();
+        const factor = Math.exp(e.deltaY * 0.0012);
+        this.cam.tdist = Math.max(3.0, Math.min(46, this.cam.tdist * factor));
+        this.dirty = true;
+      }, { passive: false });
+
+      el.addEventListener('dblclick', () => this.setCameraPreset('iso'));
+    }
+
+    _getCameraBasis() {
+      const { yaw, pitch, dist, target } = this.cam;
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const eye = [target[0] + dist * cp * cy, target[1] + dist * cp * sy, target[2] + dist * sp];
+      const fwd = [-cp * cy, -cp * sy, -sp];
+      const right = [-sy, cy, 0];
+      const up = [
+        right[1] * fwd[2] - right[2] * fwd[1],
+        right[2] * fwd[0] - right[0] * fwd[2],
+        right[0] * fwd[1] - right[1] * fwd[0]
+      ];
+      return { eye, fwd, right, up };
+    }
+
+    _pickXY(clientX, clientY) {
+      const rect = this.canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = -((clientY - rect.top) / rect.height) * 2 + 1;
+      const basis = this._getCameraBasis();
+      const aspect = rect.width / rect.height;
+      const fovScale = Math.tan((40 * Math.PI) / 360);
+      const rx = nx * aspect * fovScale, ry = ny * fovScale;
+      const dir = [
+        basis.fwd[0] + basis.right[0] * rx + basis.up[0] * ry,
+        basis.fwd[1] + basis.right[1] * rx + basis.up[1] * ry,
+        basis.fwd[2] + basis.right[2] * rx + basis.up[2] * ry
+      ];
+      if (Math.abs(dir[2]) < 1e-6) return null;
+      const t = -basis.eye[2] / dir[2];
+      if (t <= 0) return null;
+      const x = basis.eye[0] + t * dir[0], y = basis.eye[1] + t * dir[1];
+      if (Math.abs(x) <= this.range * 1.4 && Math.abs(y) <= this.range * 1.4) return { x, y, z: 0 };
+      return null;
+    }
+
+    setTheme(dark) {
+      this.darkMode = dark;
+      this.buildCoordinateGrid(this.coordSystem, this.range);
+    }
+
+    setCameraPreset(preset) {
+      const d = this.range * 2.95;
+      this.cam.ttarget = [0, 0, 0];
+      this.cam.tdist = d;
+      if (preset === 'iso') { this.cam.tyaw = -0.78; this.cam.tpitch = 0.54; }
+      else if (preset === 'xy') { this.cam.tyaw = -Math.PI / 2; this.cam.tpitch = 1.51; }
+      else if (preset === 'xz') { this.cam.tyaw = -Math.PI / 2; this.cam.tpitch = 0.01; }
+      else if (preset === 'yz') { this.cam.tyaw = 0; this.cam.tpitch = 0.01; }
+      this.dirty = true;
+    }
+
+    capturePNG() {
+      this._renderFrame();
+      return this.canvas.toDataURL('image/png');
+    }
+
+    // ===================== COORDINATE GRIDS =====================
+    buildCoordinateGrid(system = 'cartesian', range = 4.5) {
+      this.coordSystem = system;
+      this.range = range;
+      const L = this.layers;
+      L.gridLines = [];
+      L.gridArrows = [];
+      L.gridLabels = [];
+
+      const R = Math.ceil(range);
+      L.basePlane = [[-R, -R, -0.01], [R, -R, -0.01], [R, R, -0.01], [-R, R, -0.01]];
+      const gridCss = this.darkMode ? 'rgba(148,163,184,0.20)' : 'rgba(148,163,184,0.34)';
+      const labelCss = this.darkMode ? '#94a3b8' : '#64748b';
+
+      const axisLen = R + 0.55;
+      const addAxis = (dir, css, label) => {
+        const s = [-dir[0] * axisLen, -dir[1] * axisLen, -dir[2] * axisLen];
+        const e = [dir[0] * axisLen, dir[1] * axisLen, dir[2] * axisLen];
+        L.gridArrows.push([s, e, css, 2.2]);
+        L.gridLabels.push([[e[0] + dir[0] * 0.36, e[1] + dir[1] * 0.36, e[2] + dir[2] * 0.36], label, css, true]);
+      };
+      addAxis([1, 0, 0], '#e11d48', 'X');
+      addAxis([0, 1, 0], '#10b981', 'Y');
+      addAxis([0, 0, 1], '#3b82f6', 'Z');
+
+      const step = R > 5 ? 2 : 2;
+      for (let t = -R; t <= R; t += step) {
+        if (t === 0) continue;
+        L.gridLabels.push([[t, -0.34, 0], String(t), labelCss, false]);
+        L.gridLabels.push([[-0.34, t, 0], String(t), labelCss, false]);
+        L.gridLabels.push([[0.28, 0.28, t], String(t), labelCss, false]);
+      }
+
+      if (system === 'cartesian') {
+        for (let i = -R; i <= R; i++) {
+          if (i === 0) continue;
+          L.gridLines.push([[i, -R, 0], [i, R, 0], gridCss, 1]);
+          L.gridLines.push([[-R, i, 0], [R, i, 0], gridCss, 1]);
+        }
+      }
+
+      if (system === 'polar' || system === 'cylindrical') {
+        const pCss = this.darkMode ? 'rgba(56,189,248,0.32)' : 'rgba(14,165,233,0.38)';
+        for (let r = 1; r <= R; r++) {
+          const segs = 56;
+          for (let s = 0; s < segs; s++) {
+            const a1 = (s / segs) * Math.PI * 2, a2 = ((s + 1) / segs) * Math.PI * 2;
+            L.gridLines.push([[r * Math.cos(a1), r * Math.sin(a1), 0], [r * Math.cos(a2), r * Math.sin(a2), 0], pCss, 1]);
+          }
+        }
+        for (let k = 0; k < 12; k++) {
+          const th = (k * Math.PI) / 6;
+          L.gridLines.push([[0, 0, 0], [R * Math.cos(th), R * Math.sin(th), 0], pCss, 1]);
+        }
+        [[0, '0'], [Math.PI / 4, 'π/4'], [Math.PI / 2, 'π/2'], [Math.PI, 'π'], [3 * Math.PI / 2, '3π/2']].forEach(([ang, lbl]) => {
+          L.gridLabels.push([[(R + 0.35) * Math.cos(ang), (R + 0.35) * Math.sin(ang), 0.05], lbl, '#0284c7', false]);
+        });
+
+        if (system === 'cylindrical') {
+          const cCss = this.darkMode ? 'rgba(167,139,250,0.28)' : 'rgba(124,58,237,0.26)';
+          [Math.max(1, Math.floor(R / 2)), R].forEach(rad => {
+            [-R + 1, R - 1].forEach(zl => {
+              for (let s = 0; s < 40; s++) {
+                const a1 = (s / 40) * Math.PI * 2, a2 = ((s + 1) / 40) * Math.PI * 2;
+                L.gridLines.push([[rad * Math.cos(a1), rad * Math.sin(a1), zl], [rad * Math.cos(a2), rad * Math.sin(a2), zl], cCss, 1]);
+              }
+            });
+            for (let k = 0; k < 8; k++) {
+              const a = (k / 8) * Math.PI * 2;
+              L.gridLines.push([[rad * Math.cos(a), rad * Math.sin(a), -R + 1], [rad * Math.cos(a), rad * Math.sin(a), R - 1], cCss, 1]);
+            }
+          });
+        }
+      }
+
+      if (system === 'spherical') {
+        const sCss = this.darkMode ? 'rgba(251,191,36,0.28)' : 'rgba(217,119,6,0.30)';
+        [R * 0.5, R * 0.92].forEach((rho, idx) => {
+          [Math.PI / 6, Math.PI / 3, Math.PI / 2, (2 * Math.PI) / 3].forEach(phi => {
+            const rad = rho * Math.sin(phi), z = rho * Math.cos(phi);
+            for (let s = 0; s < 40; s++) {
+              const a1 = (s / 40) * Math.PI * 2, a2 = ((s + 1) / 40) * Math.PI * 2;
+              L.gridLines.push([[rad * Math.cos(a1), rad * Math.sin(a1), z], [rad * Math.cos(a2), rad * Math.sin(a2), z], sCss, 1]);
+            }
+          });
+          const nMer = idx === 0 ? 4 : 6;
+          for (let m = 0; m < nMer; m++) {
+            const th = (m / nMer) * Math.PI;
+            for (let s = 0; s < 32; s++) {
+              const a1 = (s / 32) * Math.PI * 2, a2 = ((s + 1) / 32) * Math.PI * 2;
+              L.gridLines.push([
+                [rho * Math.sin(a1) * Math.cos(th), rho * Math.sin(a1) * Math.sin(th), rho * Math.cos(a1)],
+                [rho * Math.sin(a2) * Math.cos(th), rho * Math.sin(a2) * Math.sin(th), rho * Math.cos(a2)],
+                sCss, 1
+              ]);
+            }
+          }
+        });
+      }
+      this.dirty = true;
+    }
+
+    // ===================== RENDER FUNCTIONS =====================
+    renderFunctions(objects, activeDomain = null) {
+      this.layers.surfaces = [];
+      for (const obj of objects) {
+        if (!obj.visible) continue;
+        try {
+          if (obj.type === 'explicit-2d') this._addExplicitSurface(obj, activeDomain);
+          else if (obj.type === 'polar-surf') this._addPolarSurface(obj);
+          else if (obj.type === 'cyl-surf') this._addCylindricalSurface(obj);
+          else if (obj.type === 'sph-surf') this._addSphericalSurface(obj);
+          else if (obj.type === 'implicit-3d') this._addImplicitSurface(obj);
+          else if (obj.type === 'param-surf') this._addParametricSurface(obj);
+          else if (obj.type === 'param-curve') this._addParametricCurve(obj);
+          else if (obj.type === 'func-1d') this._addFunc1D(obj);
+        } catch (_) {}
+      }
+      this.dirty = true;
+    }
+
+    _addExplicitSurface(obj, activeDomain) {
+      const comp = MathEngine.compileExpr(obj.expr);
+      if (!comp.ok) return;
+      const xMin = obj.xMin ?? -4, xMax = obj.xMax ?? 4, yMin = obj.yMin ?? -4, yMax = obj.yMax ?? 4;
+      const zClip = obj.zClip ?? 10, N = 32;
+      const clipToDomain = obj.clipDomain && activeDomain && activeDomain.ok;
+
+      const gridZ = new Float32Array((N + 1) * (N + 1));
+      const valid = new Uint8Array((N + 1) * (N + 1));
+      let minZ = Infinity, maxZ = -Infinity;
+
+      for (let j = 0; j <= N; j++) {
+        const y = yMin + (j / N) * (yMax - yMin);
+        for (let i = 0; i <= N; i++) {
+          const x = xMin + (i / N) * (xMax - xMin);
+          const idx = j * (N + 1) + i;
+          if (clipToDomain && !activeDomain.contains(x, y, 0)) { gridZ[idx] = NaN; continue; }
+          const z = comp.fn(MathEngine.makeCoordScope(x, y, 0));
+          if (Number.isFinite(z) && Math.abs(z) <= zClip) {
+            gridZ[idx] = z; valid[idx] = 1;
+            if (z < minZ) minZ = z;
+            if (z > maxZ) maxZ = z;
+          } else gridZ[idx] = NaN;
+        }
+      }
+      if (!Number.isFinite(minZ)) return;
+      const zSpan = Math.max(1e-4, maxZ - minZ);
+      const useColormap = obj.colormap && obj.colormap !== 'solid';
+      const solidRgb = hexToRgb01(obj.color);
+      const maxJump = zSpan * 0.45 + 2.5;
+      const opacity = obj.opacity ?? 0.88;
+
+      const quads = [], lines = [];
+      for (let j = 0; j < N; j++) {
+        const y0 = yMin + (j / N) * (yMax - yMin), y1 = yMin + ((j + 1) / N) * (yMax - yMin);
+        for (let i = 0; i < N; i++) {
+          const i00 = j * (N + 1) + i, i10 = i00 + 1, i01 = i00 + (N + 1), i11 = i01 + 1;
+          if (!valid[i00] || !valid[i10] || !valid[i11] || !valid[i01]) continue;
+          const z00 = gridZ[i00], z10 = gridZ[i10], z11 = gridZ[i11], z01 = gridZ[i01];
+          if (Math.max(z00, z10, z11, z01) - Math.min(z00, z10, z11, z01) > maxJump) continue;
+          const x0 = xMin + (i / N) * (xMax - xMin), x1 = xMin + ((i + 1) / N) * (xMax - xMin);
+          const zm = 0.25 * (z00 + z10 + z11 + z01);
+          const rgb = useColormap ? sampleColormap((zm - minZ) / zSpan, obj.colormap) : solidRgb;
+          quads.push([[x0, y0, z00], [x1, y0, z10], [x1, y1, z11], [x0, y1, z01], rgb, opacity]);
+        }
+      }
+
+      if (obj.contours) {
+        const evalXY = (x, y) => comp.fn(MathEngine.makeCoordScope(x, y, 0));
+        for (let lv = 1; lv < 8; lv++) {
+          const zLv = minZ + (lv / 8) * zSpan;
+          const segs = buildContourLines(evalXY, xMin, xMax, yMin, yMax, zLv, 38, 38);
+          for (let s = 0; s < segs.length; s += 2) {
+            const p1 = segs[s], p2 = segs[s + 1];
+            lines.push([[p1[0], p1[1], zLv + 0.02], [p2[0], p2[1], zLv + 0.02], this.darkMode ? 'rgba(241,245,249,0.42)' : 'rgba(15,23,42,0.34)', 1]);
+            lines.push([[p1[0], p1[1], 0.01], [p2[0], p2[1], 0.01], 'rgba(14,165,233,0.36)', 1]);
+          }
+        }
+      }
+      this.layers.surfaces.push({ quads, lines, wireframe: !!obj.wireframe });
+    }
+
+    _addPolarSurface(obj) {
+      const comp = MathEngine.compileExpr(obj.expr);
+      if (!comp.ok) return;
+      const rMax = obj.rMax ?? 4.2;
+      this._buildParametricGrid(22, 36, (u, v) => {
+        const sc = MathEngine.makePolarScope(u * rMax, v * Math.PI * 2, 0);
+        return [sc.x, sc.y, comp.fn(sc)];
+      }, obj);
+    }
+
+    _addCylindricalSurface(obj) {
+      const comp = MathEngine.compileExpr(obj.expr);
+      if (!comp.ok) return;
+      const zMin = obj.zMin ?? -3, zMax = obj.zMax ?? 3;
+      this._buildParametricGrid(22, 34, (u, v) => {
+        const z = zMin + u * (zMax - zMin), theta = v * Math.PI * 2;
+        const r = comp.fn({ theta, z });
+        return [r * Math.cos(theta), r * Math.sin(theta), z];
+      }, obj);
+    }
+
+    _addSphericalSurface(obj) {
+      const comp = MathEngine.compileExpr(obj.expr);
+      if (!comp.ok) return;
+      this._buildParametricGrid(22, 34, (u, v) => {
+        const phi = u * Math.PI, theta = v * Math.PI * 2;
+        const sc = MathEngine.makeSphericalScope(comp.fn({ theta, phi }), theta, phi);
+        return [sc.x, sc.y, sc.z];
+      }, obj);
+    }
+
+    _addParametricSurface(obj) {
+      const cx = MathEngine.compileExpr(obj.exprX || 'cos(u)*(2+cos(v))');
+      const cy = MathEngine.compileExpr(obj.exprY || 'sin(u)*(2+cos(v))');
+      const cz = MathEngine.compileExpr(obj.exprZ || 'sin(v)');
+      if (!cx.ok || !cy.ok || !cz.ok) return;
+      const uMin = MathEngine.evalConst(obj.uMin ?? '0', 0), uMax = MathEngine.evalConst(obj.uMax ?? '2*pi', 2 * Math.PI);
+      const vMin = MathEngine.evalConst(obj.vMin ?? '0', 0), vMax = MathEngine.evalConst(obj.vMax ?? '2*pi', 2 * Math.PI);
+      this._buildParametricGrid(28, 28, (su, sv) => {
+        const u = uMin + su * (uMax - uMin), v = vMin + sv * (vMax - vMin);
+        const sc = { u, v, theta: u, phi: v };
+        return [cx.fn(sc), cy.fn(sc), cz.fn(sc)];
+      }, obj);
+    }
+
+    _buildParametricGrid(nu, nv, evalXYZ, obj) {
+      const pts = new Array((nu + 1) * (nv + 1));
+      let minZ = Infinity, maxZ = -Infinity;
+      const zClip = obj.zClip ?? 12;
+      for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+        const p = evalXYZ(i / nu, j / nv);
+        if (p && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2]) &&
+            Math.abs(p[0]) <= zClip && Math.abs(p[1]) <= zClip && Math.abs(p[2]) <= zClip) {
+          pts[i * (nv + 1) + j] = p;
+          if (p[2] < minZ) minZ = p[2];
+          if (p[2] > maxZ) maxZ = p[2];
+        }
+      }
+      if (!Number.isFinite(minZ)) return;
+      const zSpan = Math.max(1e-4, maxZ - minZ);
+      const useColormap = obj.colormap && obj.colormap !== 'solid';
+      const solidRgb = hexToRgb01(obj.color), opacity = obj.opacity ?? 0.86;
+      const quads = [];
+      for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+        const a = pts[i * (nv + 1) + j], b = pts[(i + 1) * (nv + 1) + j];
+        const c = pts[(i + 1) * (nv + 1) + j + 1], d = pts[i * (nv + 1) + j + 1];
+        if (!a || !b || !c || !d) continue;
+        const zm = 0.25 * (a[2] + b[2] + c[2] + d[2]);
+        const rgb = useColormap ? sampleColormap((zm - minZ) / zSpan, obj.colormap) : solidRgb;
+        quads.push([a, b, c, d, rgb, opacity]);
+      }
+      this.layers.surfaces.push({ quads, lines: [], wireframe: !!obj.wireframe });
+    }
+
+    _addImplicitSurface(obj) {
+      let exprStr = obj.expr || 'x^2 + y^2 + z^2 - 9';
+      if (exprStr.includes('=')) { const p = exprStr.split('='); exprStr = `(${p[0]}) - (${p[1]})`; }
+      const comp = MathEngine.compileExpr(exprStr);
+      if (!comp.ok) return;
+      const R = obj.bound ?? 4;
+      const tris = buildMarchingTetrahedra(
+        (x, y, z) => comp.fn(MathEngine.makeCoordScope(x, y, z)),
+        { xMin: -R, xMax: R, yMin: -R, yMax: R, zMin: -R, zMax: R }, 18, false
+      );
+      const rgb = hexToRgb01(obj.color || '#0ea5e9'), op = obj.opacity ?? 0.8;
+      this.layers.surfaces.push({ quads: tris.map(t => [t[0], t[1], t[2], t[2], rgb, op]), lines: [], wireframe: !!obj.wireframe });
+    }
+
+    _addParametricCurve(obj) {
+      const cx = MathEngine.compileExpr(obj.exprX || '2*cos(t)');
+      const cy = MathEngine.compileExpr(obj.exprY || '2*sin(t)');
+      const cz = MathEngine.compileExpr(obj.exprZ || '0.35*t');
+      if (!cx.ok || !cy.ok || !cz.ok) return;
+      const tMin = MathEngine.evalConst(obj.tMin ?? '0', 0), tMax = MathEngine.evalConst(obj.tMax ?? '4*pi', 4 * Math.PI);
+      const steps = 160, evalR = (t) => [cx.fn({ t }), cy.fn({ t }), cz.fn({ t })];
+      const raw = [], lines = [];
+      for (let i = 0; i <= steps; i++) {
+        const p = evalR(tMin + (i / steps) * (tMax - tMin));
+        if (Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2])) raw.push(p);
+      }
+      for (let i = 0; i < raw.length - 1; i++) lines.push([raw[i], raw[i + 1], obj.color || '#f97316', 3.2]);
+      if (obj.showFrenet !== false && raw.length > 2) {
+        const t0 = tMin + (obj.tFrac ?? 0.45) * (tMax - tMin), h = 1e-3;
+        const p0 = evalR(t0), pm = evalR(t0 - h), pp = evalR(t0 + h);
+        const vel = [(pp[0] - pm[0]) / (2 * h), (pp[1] - pm[1]) / (2 * h), (pp[2] - pm[2]) / (2 * h)];
+        const acc = [(pp[0] - 2 * p0[0] + pm[0]) / (h * h), (pp[1] - 2 * p0[1] + pm[1]) / (h * h), (pp[2] - 2 * p0[2] + pm[2]) / (h * h)];
+        const vLen = Math.hypot(...vel);
+        if (vLen > 1e-5) {
+          const T = vel.map(c => c / vLen);
+          this.layers.opItems.push({ type: 'dot', p: p0, css: '#facc15', r: 6 });
+          this.layers.opItems.push({ type: 'arrow', a: p0, b: [p0[0] + T[0] * 1.3, p0[1] + T[1] * 1.3, p0[2] + T[2] * 1.3], css: '#ef4444' });
+          const Bx = T[1] * acc[2] - T[2] * acc[1], By = T[2] * acc[0] - T[0] * acc[2], Bz = T[0] * acc[1] - T[1] * acc[0];
+          const bLen = Math.hypot(Bx, By, Bz);
+          if (bLen > 1e-5) {
+            const B = [Bx / bLen, By / bLen, Bz / bLen];
+            const N = [B[1] * T[2] - B[2] * T[1], B[2] * T[0] - B[0] * T[2], B[0] * T[1] - B[1] * T[0]];
+            this.layers.opItems.push({ type: 'arrow', a: p0, b: [p0[0] + N[0] * 1.1, p0[1] + N[1] * 1.1, p0[2] + N[2] * 1.1], css: '#22c55e' });
+            this.layers.opItems.push({ type: 'arrow', a: p0, b: [p0[0] + B[0] * 1.1, p0[1] + B[1] * 1.1, p0[2] + B[2] * 1.1], css: '#3b82f6' });
+          }
+        }
+      }
+      this.layers.surfaces.push({ quads: [], lines, wireframe: false });
+    }
+
+    _addFunc1D(obj) {
+      const comp = MathEngine.compileExpr(obj.expr || 'sin(x)');
+      if (!comp.ok) return;
+      const xMin = obj.xMin ?? -5, xMax = obj.xMax ?? 5, steps = 180;
+      const raw = [], lines = [];
+      for (let i = 0; i <= steps; i++) {
+        const x = xMin + (i / steps) * (xMax - xMin), y = comp.fn({ x });
+        if (Number.isFinite(y) && Math.abs(y) < 12) raw.push([x, y, 0.03]);
+      }
+      for (let i = 0; i < raw.length - 1; i++) lines.push([raw[i], raw[i + 1], obj.color || '#2563eb', 3.2]);
+      if (obj.showTaylor) {
+        const tay = MathEngine.taylorPoly1D(obj.expr, obj.taylorX0 ?? 0, obj.taylorDeg ?? 3);
+        if (tay.ok) {
+          const tRaw = [];
+          for (let i = 0; i <= steps; i++) {
+            const x = xMin + (i / steps) * (xMax - xMin), y = tay.evalFn(x);
+            if (Number.isFinite(y) && Math.abs(y) < 12) tRaw.push([x, y, 0.05]);
+          }
+          for (let i = 0; i < tRaw.length - 1; i++) lines.push([tRaw[i], tRaw[i + 1], '#f59e0b', 2.4]);
+        }
+      }
+      this.layers.surfaces.push({ quads: [], lines, wireframe: false });
+    }
+
+    // ===================== DOMAINS =====================
+    renderDomain(parsedDomain, opts = {}) {
+      this.layers.domainQuads = [];
+      this.layers.domainLines = [];
+      this.dirty = true;
+      if (!parsedDomain || !parsedDomain.ok || !opts.visible) return { measure: null };
+
+      const R = opts.bound ?? 4.5;
+      const rgb = hexToRgb01(opts.color || '#10b981');
+
+      if (!parsedDomain.is3D) {
+        const N = 36, dx = (2 * R) / N;
+        let insideCount = 0;
+        const evalTop = opts.extrudeExpr ? MathEngine.compileExpr(opts.extrudeExpr) : null;
+        const extrude = opts.extrude && evalTop && evalTop.ok;
+        for (let j = 0; j < N; j++) {
+          const y0 = -R + j * dx, y1 = y0 + dx, ym = y0 + 0.5 * dx;
+          for (let i = 0; i < N; i++) {
+            const x0 = -R + i * dx, x1 = x0 + dx, xm = x0 + 0.5 * dx;
+            if (parsedDomain.contains(xm, ym, 0)) {
+              insideCount++;
+              this.layers.domainQuads.push([[x0, y0, 0.015], [x1, y0, 0.015], [x1, y1, 0.015], [x0, y1, 0.015], rgb, 0.44]);
+              if (extrude) {
+                const z00 = evalTop.fn(MathEngine.makeCoordScope(x0, y0, 0));
+                const z10 = evalTop.fn(MathEngine.makeCoordScope(x1, y0, 0));
+                const z11 = evalTop.fn(MathEngine.makeCoordScope(x1, y1, 0));
+                const z01 = evalTop.fn(MathEngine.makeCoordScope(x0, y1, 0));
+                if ([z00, z10, z11, z01].every(v => Number.isFinite(v) && Math.abs(v) < 12)) {
+                  this.layers.domainQuads.push([[x0, y0, z00], [x1, y0, z10], [x1, y1, z11], [x0, y1, z01], rgb, 0.56]);
+                }
+              }
+            }
+          }
+        }
+        const segs = buildContourLines((x, y) => parsedDomain.evalSigned(x, y, 0), -R, R, -R, R, 0, 68, 68);
+        for (let s = 0; s < segs.length; s += 2) {
+          const p1 = segs[s], p2 = segs[s + 1];
+          this.layers.domainLines.push([[p1[0], p1[1], 0.03], [p2[0], p2[1], 0.03], '#059669', 2.4]);
+          if (extrude) {
+            const z1 = evalTop.fn(MathEngine.makeCoordScope(p1[0], p1[1], 0));
+            const z2 = evalTop.fn(MathEngine.makeCoordScope(p2[0], p2[1], 0));
+            if (Number.isFinite(z1) && Number.isFinite(z2) && Math.abs(z1) < 12 && Math.abs(z2) < 12) {
+              this.layers.domainQuads.push([[p1[0], p1[1], 0], [p2[0], p2[1], 0], [p2[0], p2[1], z2], [p1[0], p1[1], z1], rgb, 0.25]);
+            }
+          }
+        }
+        return { measure: insideCount * dx * dx, label: 'Aire estimée (D)' };
+      } else {
+        const tris = buildMarchingTetrahedra(
+          (x, y, z) => parsedDomain.evalSigned(x, y, z),
+          { xMin: -R, xMax: R, yMin: -R, yMax: R, zMin: -R, zMax: R }, 18, true
+        );
+        const op = opts.opacity ?? 0.54;
+        this.layers.domainQuads = tris.map(t => [t[0], t[1], t[2], t[2], rgb, op]);
+        const M = 26, step = (2 * R) / M;
+        let cnt = 0;
+        for (let k = 0; k < M; k++) for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+          if (parsedDomain.contains(-R + (i + 0.5) * step, -R + (j + 0.5) * step, -R + (k + 0.5) * step)) cnt++;
+        }
+        return { measure: cnt * step * step * step, label: 'Volume estimé (E)' };
+      }
+    }
+
+    // ===================== INTEGRALS 1D / 2D / 3D =====================
+    renderIntegral(cfg) {
+      this.layers.integralQuads = [];
+      this.layers.integralLines = [];
+      this.layers.integralLabels = [];
+      this.dirty = true;
+      if (!cfg || !cfg.visible) return;
+
+      const fComp = MathEngine.compileExpr(cfg.integrand || '1');
+      if (!fComp.ok) return;
+      const mode = cfg.mode;
+      const showRiemann = !!cfg.showRiemann;
+      const riemannN = cfg.riemannN || 8;
+      const sliceFrac = cfg.sliceFrac ?? 0.5;
+      const showSlice = cfg.showSlice !== false;
+
+      if (mode === '1d-cart') {
+        const a = MathEngine.evalConst(cfg.a, 0), b = MathEngine.evalConst(cfg.b, 3), steps = 90;
+        for (let i = 0; i < steps; i++) {
+          const x0 = a + (i / steps) * (b - a), x1 = a + ((i + 1) / steps) * (b - a);
+          const y0 = fComp.fn({ x: x0 }), y1 = fComp.fn({ x: x1 });
+          if (!Number.isFinite(y0) || !Number.isFinite(y1)) continue;
+          this.layers.integralQuads.push([[x0, 0, 0.02], [x1, 0, 0.02], [x1, y1, 0.02], [x0, y0, 0.02], (y0 + y1) >= 0 ? [0.06, 0.72, 0.5] : [0.95, 0.25, 0.37], 0.42]);
+          this.layers.integralLines.push([[x0, y0, 0.05], [x1, y1, 0.05], '#1d4ed8', 2.8]);
+        }
+        if (showRiemann) {
+          const dx = (b - a) / riemannN;
+          for (let i = 0; i < riemannN; i++) {
+            const x0 = a + i * dx, x1 = x0 + dx, h = fComp.fn({ x: 0.5 * (x0 + x1) });
+            if (!Number.isFinite(h)) continue;
+            this.layers.integralQuads.push([[x0, 0, 0.04], [x1, 0, 0.04], [x1, h, 0.04], [x0, h, 0.04], h >= 0 ? [0.96, 0.62, 0.04] : [0.88, 0.11, 0.28], 0.45]);
+          }
+        }
+        return;
+      }
+
+      if (mode === '1d-polar') {
+        const t1 = MathEngine.evalConst(cfg.a, 0), t2 = MathEngine.evalConst(cfg.b, Math.PI * 2), steps = 110;
+        for (let i = 0; i < steps; i++) {
+          const th0 = t1 + (i / steps) * (t2 - t1), th1 = t1 + ((i + 1) / steps) * (t2 - t1);
+          const r0 = fComp.fn({ theta: th0, t: th0, x: th0 }), r1 = fComp.fn({ theta: th1, t: th1, x: th1 });
+          if (!Number.isFinite(r0) || !Number.isFinite(r1)) continue;
+          const x0 = r0 * Math.cos(th0), y0 = r0 * Math.sin(th0), x1 = r1 * Math.cos(th1), y1 = r1 * Math.sin(th1);
+          this.layers.integralQuads.push([[0, 0, 0.02], [x0, y0, 0.02], [x1, y1, 0.02], [0, 0, 0.02], [0.05, 0.65, 0.91], 0.42]);
+          this.layers.integralLines.push([[x0, y0, 0.05], [x1, y1, 0.05], '#0369a1', 2.4]);
+        }
+        return;
+      }
+
+      if (mode === '2d-cart-dydx' || mode === '2d-cart-dxdy' || mode === '2d-polar') {
+        const u1 = MathEngine.evalConst(cfg.u1, 0), u2 = MathEngine.evalConst(cfg.u2, 2);
+        const v1c = MathEngine.compileExpr(cfg.v1 || '0'), v2c = MathEngine.compileExpr(cfg.v2 || '2');
+        if (!v1c.ok || !v2c.ok) return;
+        const nu = 22, nv = 22;
+        const evalUV = (su, sv) => {
+          const u = u1 + su * (u2 - u1);
+          if (mode === '2d-cart-dydx') {
+            const vLo = v1c.fn({ x: u }), vHi = v2c.fn({ x: u }), v = vLo + sv * (vHi - vLo);
+            return [u, v, fComp.fn(MathEngine.makeCoordScope(u, v, 0))];
+          } else if (mode === '2d-cart-dxdy') {
+            const vLo = v1c.fn({ y: u }), vHi = v2c.fn({ y: u }), v = vLo + sv * (vHi - vLo);
+            return [v, u, fComp.fn(MathEngine.makeCoordScope(v, u, 0))];
+          } else {
+            const vLo = v1c.fn({ theta: u }), vHi = v2c.fn({ theta: u }), r = vLo + sv * (vHi - vLo);
+            const sc = MathEngine.makePolarScope(r, u, 0);
+            return [sc.x, sc.y, fComp.fn(sc)];
+          }
+        };
+
+        let minZ = Infinity, maxZ = -Infinity;
+        const grid = new Array((nu + 1) * (nv + 1));
+        for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+          const p = evalUV(i / nu, j / nv);
+          grid[i * (nv + 1) + j] = p;
+          if (p && Number.isFinite(p[2])) { minZ = Math.min(minZ, p[2]); maxZ = Math.max(maxZ, p[2]); }
+        }
+        const zSpan = Math.max(1e-4, maxZ - minZ);
+
+        for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+          const a = grid[i * (nv + 1) + j], b = grid[(i + 1) * (nv + 1) + j];
+          const c = grid[(i + 1) * (nv + 1) + j + 1], d = grid[i * (nv + 1) + j + 1];
+          if (![a, b, c, d].every(p => p && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2]))) continue;
+          this.layers.integralQuads.push([[a[0], a[1], 0.015], [b[0], b[1], 0.015], [c[0], c[1], 0.015], [d[0], d[1], 0.015], [0.05, 0.52, 0.88], 0.34]);
+          if (!showRiemann) {
+            const col = sampleColormap(((a[2] + b[2] + c[2] + d[2]) * 0.25 - minZ) / zSpan, 'sunset');
+            this.layers.integralQuads.push([a, b, c, d, col, 0.8]);
+          }
+        }
+        if (!showRiemann) {
+          const addCurtain = (pts) => {
+            for (let k = 0; k < pts.length - 1; k++) {
+              const p = pts[k], q = pts[k + 1];
+              if (!p || !q || !Number.isFinite(p[2]) || !Number.isFinite(q[2])) continue;
+              this.layers.integralQuads.push([[p[0], p[1], 0], [q[0], q[1], 0], [q[0], q[1], q[2]], [p[0], p[1], p[2]], [0.22, 0.74, 0.97], 0.26]);
+            }
+          };
+          const e0 = [], e1 = [], e2 = [], e3 = [];
+          for (let j = 0; j <= nv; j++) { e0.push(grid[j]); e1.push(grid[nu * (nv + 1) + j]); }
+          for (let i = 0; i <= nu; i++) { e2.push(grid[i * (nv + 1)]); e3.push(grid[i * (nv + 1) + nv]); }
+          addCurtain(e0); addCurtain(e1); addCurtain(e2); addCurtain(e3);
+        } else {
+          const rn = Math.min(10, Math.max(3, riemannN));
+          for (let i = 0; i < rn; i++) for (let j = 0; j < rn; j++) {
+            const p00 = evalUV(i / rn, j / rn), p11 = evalUV((i + 1) / rn, (j + 1) / rn), pm = evalUV((i + 0.5) / rn, (j + 0.5) / rn);
+            if (!pm || !Number.isFinite(pm[2]) || Math.abs(pm[2]) < 1e-3 || Math.abs(pm[2]) > 12) continue;
+            addBoxQuads(
+              this.layers.integralQuads, pm[0], pm[1], pm[2] / 2,
+              Math.max(0.08, Math.abs(p11[0] - p00[0]) * 0.88),
+              Math.max(0.08, Math.abs(p11[1] - p00[1]) * 0.88),
+              Math.abs(pm[2]),
+              pm[2] >= 0 ? [0.96, 0.62, 0.04] : [0.88, 0.11, 0.28], 0.65
+            );
+          }
+        }
+        if (showSlice) {
+          const slicePts = [];
+          for (let j = 0; j <= 28; j++) { const p = evalUV(sliceFrac, j / 28); if (p && Number.isFinite(p[2])) slicePts.push(p); }
+          for (let k = 0; k < slicePts.length - 1; k++) {
+            const p = slicePts[k], q = slicePts[k + 1];
+            this.layers.integralQuads.push([[p[0], p[1], 0], [q[0], q[1], 0], [q[0], q[1], q[2]], [p[0], p[1], p[2]], [0.96, 0.62, 0.04], 0.72]);
+          }
+        }
+        return;
+      }
+
+      if (mode === '3d-cart' || mode === '3d-cyl' || mode === '3d-sph') {
+        const u1 = MathEngine.evalConst(cfg.u1, 0), u2 = MathEngine.evalConst(cfg.u2, 2);
+        const v1c = MathEngine.compileExpr(cfg.v1 || '0'), v2c = MathEngine.compileExpr(cfg.v2 || '2');
+        const w1c = MathEngine.compileExpr(cfg.w1 || '0'), w2c = MathEngine.compileExpr(cfg.w2 || '2');
+        if (!v1c.ok || !v2c.ok || !w1c.ok || !w2c.ok) return;
+
+        const mapUVW = (su, sv, sw) => {
+          const u = u1 + su * (u2 - u1);
+          if (mode === '3d-cart') {
+            const y = v1c.fn({ x: u }) + sv * (v2c.fn({ x: u }) - v1c.fn({ x: u }));
+            const z = w1c.fn({ x: u, y }) + sw * (w2c.fn({ x: u, y }) - w1c.fn({ x: u, y }));
+            return [u, y, z];
+          } else if (mode === '3d-cyl') {
+            const r = v1c.fn({ theta: u }) + sv * (v2c.fn({ theta: u }) - v1c.fn({ theta: u }));
+            const scBase = MathEngine.makePolarScope(r, u, 0);
+            const z = w1c.fn(scBase) + sw * (w2c.fn(scBase) - w1c.fn(scBase));
+            return [r * Math.cos(u), r * Math.sin(u), z];
+          } else {
+            const phi = v1c.fn({ theta: u }) + sv * (v2c.fn({ theta: u }) - v1c.fn({ theta: u }));
+            const rho = w1c.fn({ theta: u, phi }) + sw * (w2c.fn({ theta: u, phi }) - w1c.fn({ theta: u, phi }));
+            const sc = MathEngine.makeSphericalScope(rho, u, phi);
+            return [sc.x, sc.y, sc.z];
+          }
+        };
+
+        const faceRgb = hexToRgb01(mode === '3d-sph' ? '#f59e0b' : mode === '3d-cyl' ? '#8b5cf6' : '#0ea5e9');
+        const buildFace = (fixedAxis, fixedVal, op) => {
+          const N = 14, grid = [];
+          for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+            const a = i / N, b = j / N;
+            grid.push(fixedAxis === 0 ? mapUVW(fixedVal, a, b) : fixedAxis === 1 ? mapUVW(a, fixedVal, b) : mapUVW(a, b, fixedVal));
+          }
+          for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+            const a = grid[i * (N + 1) + j], b = grid[(i + 1) * (N + 1) + j];
+            const c = grid[(i + 1) * (N + 1) + j + 1], d = grid[i * (N + 1) + j + 1];
+            if ([a, b, c, d].every(p => p && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2]))) {
+              this.layers.integralQuads.push([a, b, c, d, faceRgb, op]);
+            }
+          }
+        };
+        buildFace(0, 0, 0.3); buildFace(0, 1, 0.3);
+        buildFace(1, 0, 0.32); buildFace(1, 1, 0.36);
+        buildFace(2, 0, 0.32); buildFace(2, 1, 0.42);
+
+        if (showSlice) {
+          const du = 0.13, dv = 0.15, dw = 0.15;
+          const su0 = Math.max(0.05, Math.min(0.84, sliceFrac)), sv0 = 0.45, sw0 = 0.52;
+          const c = [
+            mapUVW(su0, sv0, sw0), mapUVW(su0 + du, sv0, sw0), mapUVW(su0 + du, sv0 + dv, sw0), mapUVW(su0, sv0 + dv, sw0),
+            mapUVW(su0, sv0, sw0 + dw), mapUVW(su0 + du, sv0, sw0 + dw), mapUVW(su0 + du, sv0 + dv, sw0 + dw), mapUVW(su0, sv0 + dv, sw0 + dw)
+          ];
+          if (c.every(p => p && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2]))) {
+            [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [0, 3, 7, 4], [1, 2, 6, 5]].forEach(([a, b, cc, d]) => {
+              this.layers.integralQuads.push([c[a], c[b], c[cc], c[d], [0.98, 0.80, 0.08], 0.92]);
+            });
+            const center = mapUVW(su0 + du / 2, sv0 + dv / 2, sw0 + dw / 2);
+            const dvLbl = mode === '3d-sph' ? 'dV = ρ²sin(φ) dρ dφ dθ' : mode === '3d-cyl' ? 'dV = r dz dr dθ' : 'dV = dx dy dz';
+            this.layers.integralLabels.push([[center[0], center[1], center[2] + 0.5], dvLbl, '#ca8a04']);
+          }
+        }
+      }
+    }
+
+    // ===================== DIFFERENTIAL OPERATORS =====================
+    renderOperators(exprStr, analysis, opts = {}) {
+      this.layers.opItems = [];
+      this.dirty = true;
+      if (!analysis || !analysis.ok || !opts.visible) return;
+      const comp = MathEngine.compileExpr(exprStr);
+      if (!comp.ok) return;
+      const evalXY = (x, y) => comp.fn(MathEngine.makeCoordScope(x, y, 0));
+      const { x0, y0, z0, fx, fy, ux, uy, dirDeriv } = analysis;
+      if (!Number.isFinite(z0)) return;
+      const R = opts.bound ?? 4;
+      const O = this.layers.opItems;
+
+      const addArrow = (from, dirVec, len, css) => {
+        const dLen = Math.hypot(...dirVec);
+        if (dLen < 1e-6) return;
+        O.push({ type: 'arrow', a: from, b: [from[0] + (dirVec[0] / dLen) * len, from[1] + (dirVec[1] / dLen) * len, from[2] + (dirVec[2] / dLen) * len], css });
+      };
+
+      O.push({ type: 'line', a: [x0, y0, 0], b: [x0, y0, z0], css: '#f59e0b', w: 1.6, dash: true });
+      O.push({ type: 'dot', p: [x0, y0, z0], css: '#f59e0b', r: 6.5 });
+      O.push({ type: 'dot', p: [x0, y0, 0], css: '#f59e0b', r: 4 });
+
+      if (opts.showPartials) {
+        const xPts = [], yPts = [];
+        for (let i = 0; i <= 56; i++) {
+          const t = -R + (i / 56) * (2 * R);
+          const zx = evalXY(t, y0), zy = evalXY(x0, t);
+          if (Number.isFinite(zx) && Math.abs(zx) < 10) xPts.push([t, y0, zx + 0.03]);
+          if (Number.isFinite(zy) && Math.abs(zy) < 10) yPts.push([x0, t, zy + 0.03]);
+        }
+        for (let i = 0; i < xPts.length - 1; i++) O.push({ type: 'line', a: xPts[i], b: xPts[i + 1], css: '#ef4444', w: 2.2 });
+        for (let i = 0; i < yPts.length - 1; i++) O.push({ type: 'line', a: yPts[i], b: yPts[i + 1], css: '#22c55e', w: 2.2 });
+        addArrow([x0, y0, z0], [1, 0, fx], 1.35, '#ef4444');
+        addArrow([x0, y0, z0], [0, 1, fy], 1.35, '#22c55e');
+      }
+
+      if (opts.showTangentPlane) {
+        const s = 1.4;
+        const c = [[x0 - s, y0 - s], [x0 + s, y0 - s], [x0 + s, y0 + s], [x0 - s, y0 + s]].map(([x, y]) => [x, y, z0 + fx * (x - x0) + fy * (y - y0)]);
+        O.push({ type: 'quad', pts: c, rgb: [0.22, 0.74, 0.97], a: 0.44 });
+        for (let k = 0; k < 4; k++) O.push({ type: 'line', a: c[k], b: c[(k + 1) % 4], css: '#0284c7', w: 1.5 });
+      }
+
+      if (opts.showGradient) {
+        const gLen = Math.hypot(fx, fy);
+        if (gLen > 1e-4) {
+          const visLen = Math.min(2.4, Math.max(0.65, gLen * 0.72));
+          addArrow([x0, y0, 0.04], [fx, fy, 0], visLen, '#f97316');
+          O.push({ type: 'label', p: [x0 + (fx / gLen) * (visLen + 0.35), y0 + (fy / gLen) * (visLen + 0.35), 0.18], text: '∇f', css: '#ea580c' });
+        }
+      }
+
+      if (opts.showGradField) {
+        const h = 1e-3, gridN = 8;
+        for (let i = 0; i < gridN; i++) for (let j = 0; j < gridN; j++) {
+          const x = -R * 0.85 + (i / (gridN - 1)) * (2 * R * 0.85);
+          const y = -R * 0.85 + (j / (gridN - 1)) * (2 * R * 0.85);
+          const gx = (evalXY(x + h, y) - evalXY(x - h, y)) / (2 * h);
+          const gy = (evalXY(x, y + h) - evalXY(x, y - h)) / (2 * h);
+          const mag = Math.hypot(gx, gy);
+          if (!Number.isFinite(mag) || mag < 1e-4) continue;
+          const len = Math.min(0.65, 0.18 + 0.2 * Math.log1p(mag));
+          const colArr = sampleColormap(Math.min(1, mag / 4), 'sunset');
+          addArrow([x, y, 0.03], [gx, gy, 0], len, rgbCss(colArr[0], colArr[1], colArr[2], 0.9));
+        }
+      }
+
+      if (opts.showDirectional) {
+        addArrow([x0, y0, 0.05], [ux, uy, 0], 1.25, '#06b6d4');
+        addArrow([x0, y0, z0], [ux, uy, dirDeriv], 1.5, '#06b6d4');
+      }
+
+      if (opts.showLevelCurveP) {
+        const segs = buildContourLines(evalXY, -R, R, -R, R, z0, 44, 44);
+        for (let s = 0; s < segs.length; s += 2) {
+          O.push({ type: 'line', a: [segs[s][0], segs[s][1], 0.03], b: [segs[s + 1][0], segs[s + 1][1], 0.03], css: '#f59e0b', w: 2.2 });
+        }
+      }
+
+      if (opts.criticalPoints && opts.criticalPoints.length) {
+        opts.criticalPoints.forEach(pt => {
+          const css = pt.type === 'min' ? '#10b981' : pt.type === 'max' ? '#ef4444' : pt.type === 'saddle' ? '#a855f7' : '#64748b';
+          const tag = pt.type === 'min' ? 'MIN' : pt.type === 'max' ? 'MAX' : pt.type === 'saddle' ? 'SELLE' : 'DÉG.';
+          O.push({ type: 'dot', p: [pt.x, pt.y, pt.z], css, r: 6.5 });
+          O.push({ type: 'label', p: [pt.x, pt.y, pt.z + 0.4], text: tag, css });
+        });
+      }
+    }
+
+    // ===================== 3D VECTOR FIELD =====================
+    renderVectorField3D(vfAnalysis, opts = {}) {
+      this.layers.vfItems = [];
+      this.dirty = true;
+      if (!vfAnalysis || !vfAnalysis.ok || !opts.visible) return;
+      const R = opts.bound ?? 3, n = 4, evalF = vfAnalysis.evalF;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) {
+        const x = -R + (i / (n - 1)) * (2 * R), y = -R + (j / (n - 1)) * (2 * R), z = -R + (k / (n - 1)) * (2 * R);
+        const v = evalF(x, y, z), mag = Math.hypot(v[0], v[1], v[2]);
+        if (!Number.isFinite(mag) || mag < 1e-4) continue;
+        const len = Math.min(1.0, 0.25 + 0.28 * Math.log1p(mag));
+        const colArr = sampleColormap(Math.min(1, mag / 5), 'aurora');
+        this.layers.vfItems.push({ type: 'arrow', a: [x, y, z], b: [x + (v[0] / mag) * len, y + (v[1] / mag) * len, z + (v[2] / mag) * len], css: rgbCss(...colArr, 0.88) });
+      }
+      const x0 = opts.x0 ?? 1, y0 = opts.y0 ?? 1, z0 = opts.z0 ?? 1;
+      this.layers.vfItems.push({ type: 'dot', p: [x0, y0, z0], css: '#facc15', r: 6.5 });
+      const curl = vfAnalysis.curl, cMag = vfAnalysis.curlNorm;
+      if (cMag > 1e-3) {
+        const cLen = Math.min(2.1, 0.75 + 0.4 * Math.log1p(cMag));
+        this.layers.vfItems.push({ type: 'arrow', a: [x0, y0, z0], b: [x0 + (curl[0] / cMag) * cLen, y0 + (curl[1] / cMag) * cLen, z0 + (curl[2] / cMag) * cLen], css: '#9333ea' });
+        this.layers.vfItems.push({ type: 'label', p: [x0 + (curl[0] / cMag) * (cLen + 0.3), y0 + (curl[1] / cMag) * (cLen + 0.3), z0 + (curl[2] / cMag) * (cLen + 0.3)], text: '∇×F', css: '#9333ea' });
+      }
+    }
+
+    // ===================== RETINA 3D RENDER PASS =====================
+    _renderFrame() {
+      const ctx = this.ctx;
+      if (!ctx) return;
+      const w = this.lastW, h = this.lastH;
+      ctx.clearRect(0, 0, w, h);
+
+      const basis = this._getCameraBasis();
+      const fov = (40 * Math.PI) / 180;
+      const focal = (h * 0.5) / Math.tan(fov * 0.5);
+      // Offset center slightly right when desktop drawer is open so the 3D scene feels centered in the open viewport!
+      const drawerEl = document.getElementById('drawer');
+      const shiftX = (drawerEl && !drawerEl.classList.contains('collapsed') && w > 820) ? 175 : 0;
+      const cx = w * 0.5 + shiftX, cy = h * 0.5;
+
+      const proj = (p) => {
+        const dx = p[0] - basis.eye[0], dy = p[1] - basis.eye[1], dz = p[2] - basis.eye[2];
+        const depth = dx * basis.fwd[0] + dy * basis.fwd[1] + dz * basis.fwd[2];
+        if (depth <= 0.2) return null;
+        const rx = dx * basis.right[0] + dy * basis.right[1] + dz * basis.right[2];
+        const ry = dx * basis.up[0] + dy * basis.up[1] + dz * basis.up[2];
+        return [cx + (rx * focal) / depth, cy - (ry * focal) / depth, depth];
+      };
+
+      const drawSeg = (p1, p2, css, width = 1, dash = false) => {
+        const a = proj(p1), b = proj(p2);
+        if (!a || !b) return;
+        ctx.strokeStyle = css;
+        ctx.lineWidth = width;
+        if (dash) ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        if (dash) ctx.setLineDash([]);
+      };
+
+      const drawArrow = (p1, p2, css, width = 2.3) => {
+        const a = proj(p1), b = proj(p2);
+        if (!a || !b) return;
+        ctx.strokeStyle = css; ctx.fillStyle = css; ctx.lineWidth = width;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), hl = 9.5;
+        ctx.beginPath();
+        ctx.moveTo(b[0], b[1]);
+        ctx.lineTo(b[0] - hl * Math.cos(ang - 0.42), b[1] - hl * Math.sin(ang - 0.42));
+        ctx.lineTo(b[0] - hl * Math.cos(ang + 0.42), b[1] - hl * Math.sin(ang + 0.42));
+        ctx.closePath();
+        ctx.fill();
+      };
+
+      const drawPillLabel = (pos, text, bgCss) => {
+        const p = proj(pos);
+        if (!p) return;
+        ctx.font = '700 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+        const tw = ctx.measureText(text).width + 12;
+        ctx.fillStyle = bgCss;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(p[0] - tw / 2, p[1] - 10, tw, 20, 7);
+        else ctx.rect(p[0] - tw / 2, p[1] - 10, tw, 20);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, p[0], p[1]);
+      };
+
+      // 1. Subtle translucent XY base plane (GeoGebra 3D style)
+      if (this.layers.basePlane) {
+        const bp = this.layers.basePlane.map(proj);
+        if (bp.every(Boolean)) {
+          ctx.fillStyle = this.darkMode ? 'rgba(30, 41, 59, 0.32)' : 'rgba(255, 255, 255, 0.55)';
+          ctx.beginPath();
+          ctx.moveTo(bp[0][0], bp[0][1]); ctx.lineTo(bp[1][0], bp[1][1]);
+          ctx.lineTo(bp[2][0], bp[2][1]); ctx.lineTo(bp[3][0], bp[3][1]);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // 2. Grid lines & Axes
+      for (const [p1, p2, css, width] of this.layers.gridLines) drawSeg(p1, p2, css, width);
+      for (const [p1, p2, css, width] of this.layers.gridArrows) drawArrow(p1, p2, css, width);
+
+      // 3. Depth-sorted shaded 3D polygons (Lambert + subtle specular)
+      const lightDir = [0.42, 0.32, 0.85];
+      const polyList = [];
+      const addQuads = (quads, wireframe) => {
+        for (const q of quads) {
+          const p0 = proj(q[0]), p1 = proj(q[1]), p2 = proj(q[2]), p3 = proj(q[3]);
+          if (!p0 || !p1 || !p2 || !p3) continue;
+          const depth = 0.25 * (p0[2] + p1[2] + p2[2] + p3[2]);
+          const ux = q[1][0] - q[0][0], uy = q[1][1] - q[0][1], uz = q[1][2] - q[0][2];
+          const vx = q[2][0] - q[0][0], vy = q[2][1] - q[0][1], vz = q[2][2] - q[0][2];
+          const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const nl = Math.hypot(nx, ny, nz) || 1;
+          const ndotl = Math.abs((nx * lightDir[0] + ny * lightDir[1] + nz * lightDir[2]) / nl);
+          const shade = 0.56 + 0.40 * ndotl;
+          const spec = Math.pow(ndotl, 10) * 0.14;
+          const r = Math.min(1, q[4][0] * shade + spec);
+          const g = Math.min(1, q[4][1] * shade + spec);
+          const b = Math.min(1, q[4][2] * shade + spec);
+          polyList.push({
+            depth, p0, p1, p2, p3,
+            fill: rgbCss(r, g, b, q[5]),
+            seam: rgbCss(r, g, b, Math.min(1, q[5] + 0.08)),
+            wire: wireframe
+          });
+        }
+      };
+
+      for (const s of this.layers.surfaces) addQuads(s.quads, s.wireframe);
+      addQuads(this.layers.domainQuads, false);
+      addQuads(this.layers.integralQuads, false);
+      for (const it of this.layers.opItems) {
+        if (it.type === 'quad') addQuads([[it.pts[0], it.pts[1], it.pts[2], it.pts[3], it.rgb, it.a]], false);
+      }
+
+      polyList.sort((a, b) => b.depth - a.depth);
+      for (const poly of polyList) {
+        ctx.fillStyle = poly.fill;
+        ctx.beginPath();
+        ctx.moveTo(poly.p0[0], poly.p0[1]); ctx.lineTo(poly.p1[0], poly.p1[1]);
+        ctx.lineTo(poly.p2[0], poly.p2[1]); ctx.lineTo(poly.p3[0], poly.p3[1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = poly.wire ? (this.darkMode ? 'rgba(226,232,240,0.28)' : 'rgba(15,23,42,0.22)') : poly.seam;
+        ctx.lineWidth = poly.wire ? 0.7 : 0.45;
+        ctx.stroke();
+      }
+
+      // 4. Curves, Contours, Domains, Operators & Vector Fields
+      for (const s of this.layers.surfaces) for (const [a, b, css, width] of s.lines) drawSeg(a, b, css, width);
+      for (const [a, b, css, width] of this.layers.domainLines) drawSeg(a, b, css, width);
+      for (const [a, b, css, width] of this.layers.integralLines) drawSeg(a, b, css, width);
+
+      const drawOverlay = (items) => {
+        for (const it of items) {
+          if (it.type === 'line') drawSeg(it.a, it.b, it.css, it.w || 2, !!it.dash);
+          else if (it.type === 'arrow') drawArrow(it.a, it.b, it.css, 2.5);
+          else if (it.type === 'dot') {
+            const p = proj(it.p);
+            if (!p) continue;
+            ctx.fillStyle = it.css;
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.arc(p[0], p[1], it.r || 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          } else if (it.type === 'label') {
+            drawPillLabel(it.p, it.text, it.css);
+          }
+        }
+      };
+      drawOverlay(this.layers.opItems);
+      drawOverlay(this.layers.vfItems);
+      for (const [pos, txt, css] of this.layers.integralLabels) drawPillLabel(pos, txt, css);
+
+      // 5. Axis & Tick Labels
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const [pos, txt, css, isAxis] of this.layers.gridLabels) {
+        const p = proj(pos);
+        if (!p) continue;
+        ctx.font = isAxis ? '800 13px -apple-system, sans-serif' : '600 11px -apple-system, sans-serif';
+        ctx.fillStyle = css;
+        ctx.fillText(txt, p[0], p[1]);
+      }
+    }
+
+    _animate() {
+      requestAnimationFrame(() => this._animate());
+
+      if (this.container.clientWidth && this.container.clientHeight &&
+          (this.container.clientWidth !== this.lastW || this.container.clientHeight !== this.lastH)) {
+        this.resize();
+      }
+
+      const damp = 0.18;
+      const diff = Math.abs(this.cam.tyaw - this.cam.yaw) + Math.abs(this.cam.tpitch - this.cam.pitch) +
+                   Math.abs(this.cam.tdist - this.cam.dist) +
+                   Math.abs(this.cam.ttarget[0] - this.cam.target[0]) +
+                   Math.abs(this.cam.ttarget[1] - this.cam.target[1]) +
+                   Math.abs(this.cam.ttarget[2] - this.cam.target[2]);
+
+      if (diff > 1e-4) {
+        this.cam.yaw += (this.cam.tyaw - this.cam.yaw) * damp;
+        this.cam.pitch += (this.cam.tpitch - this.cam.pitch) * damp;
+        this.cam.dist += (this.cam.tdist - this.cam.dist) * damp;
+        for (let i = 0; i < 3; i++) this.cam.target[i] += (this.cam.ttarget[i] - this.cam.target[i]) * damp;
+        this.dirty = true;
+      }
+
+      if (this.dirty) {
+        this._renderFrame();
+        this.dirty = false;
+      }
+    }
+  }
+
+  global.CalcScene3D = CalcScene3D;
+})(window);
+
+/**
+ * Calc3D Studio v2 — Main Application Controller
+ * Airy glassmorphic UI + Dual-Engine 3D Renderer (WebGL + Canvas2D fallback)
+ */
+(function () {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+
+  function renderMath(el, tex, displayMode = false) {
+    if (!el) return;
+    try {
+      if (typeof katex !== 'undefined') {
+        katex.render(tex || '', el, { displayMode, throwOnError: false, strict: false });
+      } else {
+        el.textContent = tex;
+      }
+    } catch (e) {
+      el.textContent = tex;
+    }
+  }
+
+  function fmtNum(v, digits = 5) {
+    if (!Number.isFinite(v)) return 'Indéfini';
+    if (Math.abs(v) < 1e-10) return '0';
+    return parseFloat(v.toFixed(digits)).toString();
+  }
+
+  let scene3D = null;
+  let nextObjId = 1;
+
+  const state = {
+    coordSystem: 'cartesian',
+    range: 4.5,
+    darkMode: false,
+    objects: [
+      {
+        id: nextObjId++,
+        type: 'explicit-2d',
+        expr: '0.35*(x^2 - y^2)',
+        color: '#3b82f6',
+        colormap: 'aurora',
+        opacity: 0.88,
+        wireframe: false,
+        contours: true,
+        clipDomain: false,
+        visible: true,
+        xMin: -4, xMax: 4, yMin: -4, yMax: 4
+      }
+    ],
+    domain: {
+      visible: false,
+      text: 'x^2 + y^2 <= 4 et y >= x',
+      mode: 'auto',
+      color: '#10b981',
+      opacity: 0.52,
+      extrude: true,
+      clipSurface: false,
+      parsed: null
+    },
+    integral: {
+      visible: false,
+      mode: '2d-cart-dydx',
+      includeJacobian: true,
+      showSlice: true,
+      sliceFrac: 0.5,
+      showRiemann: false,
+      riemannN: 8,
+      a: '0', b: 'pi',
+      u1: '0', u2: '2',
+      v1: '0', v2: '2 - x',
+      w1: '0', w2: '3 - r',
+      integrand: '3.5 - 0.4*(x^2 + y^2)'
+    },
+    operators: {
+      visible: false,
+      expr: '0.35*(x^2 - y^2)',
+      x0: 1.2,
+      y0: 0.8,
+      angleDeg: 35,
+      showPartials: true,
+      showTangentPlane: true,
+      showGradient: true,
+      showGradField: false,
+      showDirectional: true,
+      showLevelCurveP: true,
+      criticalPoints: []
+    },
+    vectorField: {
+      visible: false,
+      p: '-y', q: 'x', r: '0.3*z',
+      x0: 1, y0: 1, z0: 1
+    }
+  };
+
+  const INTEGRAL_MODE_DEFAULTS = {
+    '1d-cart': { a: '0', b: 'pi', integrand: '2*sin(x) + 0.5', coord: 'cartesian' },
+    '1d-polar': { a: '0', b: '2*pi', integrand: '1.5 + cos(theta)', coord: 'polar' },
+    '2d-cart-dydx': { u1: '0', u2: '2', v1: '0', v2: '2 - x', integrand: '3.5 - 0.4*(x^2 + y^2)', coord: 'cartesian' },
+    '2d-cart-dxdy': { u1: '0', u2: '2', v1: '0', v2: '2 - y', integrand: '3.5 - 0.4*(x^2 + y^2)', coord: 'cartesian' },
+    '2d-polar': { u1: '0', u2: '2*pi', v1: '0', v2: '2', integrand: '4 - 0.5*r^2', coord: 'polar' },
+    '3d-cart': { u1: '-1.5', u2: '1.5', v1: '-1.5', v2: '1.5', w1: '0', w2: '2.5 - 0.3*(x^2+y^2)', integrand: '1', coord: 'cartesian' },
+    '3d-cyl': { u1: '0', u2: '2*pi', v1: '0', v2: '2', w1: '0', w2: '4 - r^2', integrand: '1', coord: 'cylindrical' },
+    '3d-sph': { u1: '0', u2: '2*pi', v1: '0', v2: 'pi/3', w1: '0', w2: '3', integrand: '1', coord: 'spherical' }
+  };
+
+  const COORD_FORMULAS = {
+    cartesian: 'dA = dx\\,dy \\quad|\\quad dV = dx\\,dy\\,dz',
+    polar: 'x = r\\cos\\theta,\\; y = r\\sin\\theta \\quad|\\quad dA = r\\,dr\\,d\\theta',
+    cylindrical: 'x = r\\cos\\theta,\\; y = r\\sin\\theta,\\; z = z \\quad|\\quad dV = r\\,dz\\,dr\\,d\\theta',
+    spherical: 'x = \\rho\\sin\\varphi\\cos\\theta,\\; y = \\rho\\sin\\varphi\\sin\\theta,\\; z = \\rho\\cos\\varphi \\quad|\\quad dV = \\rho^2\\sin\\varphi\\,d\\rho\\,d\\varphi\\,d\\theta'
+  };
+
+  function setCoordinateSystem(sys) {
+    state.coordSystem = sys;
+    document.querySelectorAll('#coord-switcher .coord-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.coord === sys);
+    });
+    if (scene3D) scene3D.buildCoordinateGrid(sys, state.range);
+    renderMath($('coord-formula-math'), COORD_FORMULAS[sys] || '', false);
+  }
+
+  // ===================== FUNCTION OBJECTS =====================
+  const TYPE_META = {
+    'explicit-2d': { badge: 'z = f(x,y)', placeholder: 'sin(x)*cos(y)' },
+    'polar-surf': { badge: 'z = f(r,θ)', placeholder: '2*cos(1.5*r)*exp(-0.2*r)' },
+    'cyl-surf': { badge: 'r = g(θ,z)', placeholder: '1.8 + 0.5*cos(2*z)' },
+    'sph-surf': { badge: 'ρ = h(θ,φ)', placeholder: '2.2 + 0.6*sin(3*phi)*cos(2*theta)' },
+    'implicit-3d': { badge: 'F(x,y,z)=0', placeholder: 'x^2/9 + y^2/4 + z^2/4 = 1' },
+    'param-surf': { badge: 'S(u,v)', placeholder: '' },
+    'param-curve': { badge: 'r(t)', placeholder: '' },
+    'func-1d': { badge: 'y = f(x)', placeholder: 'sin(x)' }
+  };
+
+  function createDefaultObject(type) {
+    const id = nextObjId++;
+    const colors = ['#3b82f6', '#8b5cf6', '#0ea5e9', '#f97316', '#10b981', '#ec4899'];
+    const color = colors[(id - 1) % colors.length];
+    if (type === 'explicit-2d') return { id, type, expr: '1.8*sin(0.8*x)*cos(0.8*y)', color, colormap: 'aurora', opacity: 0.88, wireframe: false, contours: true, clipDomain: false, visible: true, xMin: -4, xMax: 4, yMin: -4, yMax: 4 };
+    if (type === 'polar-surf') return { id, type, expr: '2.4*sinc(1.6*r)', color, colormap: 'ocean', opacity: 0.88, wireframe: false, visible: true, rMax: 4.5 };
+    if (type === 'cyl-surf') return { id, type, expr: '1.8 + 0.5*cos(2*z)', color, colormap: 'sunset', opacity: 0.84, wireframe: true, visible: true, zMin: -3, zMax: 3 };
+    if (type === 'sph-surf') return { id, type, expr: '2.2 + 0.6*sin(3*phi)*cos(2*theta)', color, colormap: 'sunset', opacity: 0.88, wireframe: false, visible: true };
+    if (type === 'implicit-3d') return { id, type, expr: 'x^2/9 + y^2/4 + z^2/4 = 1', color, opacity: 0.78, wireframe: true, visible: true, bound: 4 };
+    if (type === 'param-surf') return { id, type, exprX: '(2.2 + 0.8*cos(v))*cos(u)', exprY: '(2.2 + 0.8*cos(v))*sin(u)', exprZ: '0.8*sin(v)', uMin: '0', uMax: '2*pi', vMin: '0', vMax: '2*pi', color, colormap: 'ocean', opacity: 0.88, wireframe: false, visible: true };
+    if (type === 'param-curve') return { id, type, exprX: '2.2*cos(t)', exprY: '2.2*sin(t)', exprZ: '0.35*t - 1.5', tMin: '0', tMax: '4*pi', tFrac: 0.45, showFrenet: true, color: '#f97316', visible: true };
+    if (type === 'func-1d') return { id, type, expr: 'sin(x)', xMin: -5, xMax: 5, showTaylor: true, taylorX0: 0, taylorDeg: 3, color: '#3b82f6', visible: true };
+    return { id, type: 'explicit-2d', expr: '0.35*(x^2 - y^2)', color, colormap: 'aurora', opacity: 0.88, visible: true };
+  }
+
+  function renderFunctionsUI() {
+    const list = $('functions-list');
+    list.innerHTML = '';
+
+    state.objects.forEach((obj) => {
+      const card = document.createElement('div');
+      card.className = 'func-card';
+      const meta = TYPE_META[obj.type] || { badge: obj.type };
+
+      let fieldsHtml = '';
+      if (obj.type === 'param-surf') {
+        fieldsHtml = `
+          <div class="grid-3">
+            <div><span class="field-label">x(u,v)</span><input type="text" data-k="exprX" value="${obj.exprX}" /></div>
+            <div><span class="field-label">y(u,v)</span><input type="text" data-k="exprY" value="${obj.exprY}" /></div>
+            <div><span class="field-label">z(u,v)</span><input type="text" data-k="exprZ" value="${obj.exprZ}" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="input-row"><span class="field-label">u∈</span><input type="text" data-k="uMin" value="${obj.uMin}" /><input type="text" data-k="uMax" value="${obj.uMax}" /></div>
+            <div class="input-row"><span class="field-label">v∈</span><input type="text" data-k="vMin" value="${obj.vMin}" /><input type="text" data-k="vMax" value="${obj.vMax}" /></div>
+          </div>`;
+      } else if (obj.type === 'param-curve') {
+        fieldsHtml = `
+          <div class="grid-3">
+            <div><span class="field-label">x(t)</span><input type="text" data-k="exprX" value="${obj.exprX}" /></div>
+            <div><span class="field-label">y(t)</span><input type="text" data-k="exprY" value="${obj.exprY}" /></div>
+            <div><span class="field-label">z(t)</span><input type="text" data-k="exprZ" value="${obj.exprZ}" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="input-row"><span class="field-label">t∈</span><input type="text" data-k="tMin" value="${obj.tMin}" /><input type="text" data-k="tMax" value="${obj.tMax}" /></div>
+            <label class="chk-label"><input type="checkbox" data-k="showFrenet" ${obj.showFrenet !== false ? 'checked' : ''} /> Frenet (T,N,B)</label>
+          </div>
+          <div class="slider-row">
+            <span>Position t</span>
+            <input type="range" data-k="tFrac" min="0.05" max="0.95" step="0.01" value="${obj.tFrac ?? 0.45}" />
+            <span class="slider-val">${Math.round((obj.tFrac ?? 0.45) * 100)}%</span>
+          </div>`;
+      } else if (obj.type === 'func-1d') {
+        fieldsHtml = `
+          <input type="text" data-k="expr" value="${obj.expr}" placeholder="sin(x)" />
+          <div class="func-controls">
+            <label class="chk-label"><input type="checkbox" data-k="showTaylor" ${obj.showTaylor ? 'checked' : ''} /> Taylor Tₙ(x)</label>
+            <span style="font-size:11.5px;color:var(--ink-muted);">x₀</span><input type="number" data-k="taylorX0" value="${obj.taylorX0 ?? 0}" step="0.5" style="width:60px;" />
+            <span style="font-size:11.5px;color:var(--ink-muted);">n</span><input type="number" data-k="taylorDeg" value="${obj.taylorDeg ?? 3}" min="0" max="7" style="width:52px;" />
+          </div>`;
+      } else {
+        fieldsHtml = `<input type="text" data-k="expr" value="${obj.expr}" placeholder="${meta.placeholder}" />`;
+      }
+
+      const showSurfOpts = ['explicit-2d', 'polar-surf', 'cyl-surf', 'sph-surf', 'param-surf', 'implicit-3d'].includes(obj.type);
+      const optionsHtml = showSurfOpts ? `
+        <details class="subtle-details">
+          <summary>Apparence & courbes de niveau</summary>
+          <div class="details-body">
+            <div class="func-controls">
+              <input type="color" data-k="color" value="${obj.color || '#3b82f6'}" style="width:34px;height:28px;padding:2px;" />
+              ${obj.type !== 'implicit-3d' ? `
+                <select data-k="colormap" style="width:auto;padding:5px 8px;font-size:12px;">
+                  <option value="aurora" ${obj.colormap === 'aurora' ? 'selected' : ''}>Aurora</option>
+                  <option value="ocean" ${obj.colormap === 'ocean' ? 'selected' : ''}>Océan</option>
+                  <option value="sunset" ${obj.colormap === 'sunset' ? 'selected' : ''}>Sunset</option>
+                  <option value="viridis" ${obj.colormap === 'viridis' ? 'selected' : ''}>Viridis</option>
+                  <option value="thermal" ${obj.colormap === 'thermal' ? 'selected' : ''}>Thermique</option>
+                  <option value="solid" ${obj.colormap === 'solid' ? 'selected' : ''}>Couleur unie</option>
+                </select>` : ''}
+              <label class="chk-label"><input type="checkbox" data-k="wireframe" ${obj.wireframe ? 'checked' : ''} /> Maillage</label>
+              ${obj.type === 'explicit-2d' ? `<label class="chk-label"><input type="checkbox" data-k="contours" ${obj.contours ? 'checked' : ''} /> Niveaux</label>` : ''}
+            </div>
+            <div class="slider-row">
+              <span>Opacité</span>
+              <input type="range" data-k="opacity" min="0.15" max="1" step="0.05" value="${obj.opacity ?? 0.88}" />
+              <span class="slider-val">${Math.round((obj.opacity ?? 0.88) * 100)}%</span>
+            </div>
+          </div>
+        </details>` : '';
+
+      card.innerHTML = `
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="color-dot" style="background:${obj.color || '#3b82f6'};"></span>
+            <span class="badge">${meta.badge}</span>
+          </div>
+          <div style="display:flex;gap:4px;">
+            ${obj.type === 'explicit-2d' ? '<button class="btn ghost sm" data-action="send-op" title="Analyser avec ∇f, ∂ et Hessienne">∇f</button>' : ''}
+            <button class="btn ghost sm" data-action="toggle-vis" title="Afficher / Masquer">${obj.visible ? '👁' : '○'}</button>
+            <button class="btn ghost sm danger" data-action="delete" title="Supprimer">✕</button>
+          </div>
+        </div>
+        ${fieldsHtml}
+        <div class="math-preview left" data-role="preview" style="min-height:32px;padding:6px 10px;font-size:12.5px;"></div>
+        ${optionsHtml}
+      `;
+
+      const prevEl = card.querySelector('[data-role="preview"]');
+      updateObjectPreview(obj, prevEl);
+
+      card.querySelectorAll('input, select').forEach(inp => {
+        const key = inp.dataset.k;
+        if (!key) return;
+        const evt = inp.type === 'text' ? 'input' : 'change';
+        inp.addEventListener(evt, () => {
+          if (inp.type === 'checkbox') obj[key] = inp.checked;
+          else if (inp.type === 'range' || inp.type === 'number') obj[key] = parseFloat(inp.value);
+          else obj[key] = inp.value;
+
+          if (inp.type === 'range') {
+            const valSpan = inp.parentElement.querySelector('.slider-val');
+            if (valSpan) valSpan.textContent = `${Math.round(obj[key] * 100)}%`;
+          }
+          if (key === 'color') {
+            const dot = card.querySelector('.color-dot');
+            if (dot) dot.style.background = obj[key];
+          }
+          updateObjectPreview(obj, prevEl);
+          syncAllScene();
+        });
+      });
+
+      card.querySelector('[data-action="toggle-vis"]').addEventListener('click', () => {
+        obj.visible = !obj.visible;
+        renderFunctionsUI();
+        syncAllScene();
+      });
+
+      const sendOpBtn = card.querySelector('[data-action="send-op"]');
+      if (sendOpBtn) {
+        sendOpBtn.addEventListener('click', () => {
+          state.operators.expr = obj.expr;
+          state.operators.visible = true;
+          $('op-expr').value = obj.expr;
+          $('op-visible').checked = true;
+          switchTab('operators');
+          updateOperators();
+        });
+      }
+
+      card.querySelector('[data-action="delete"]').addEventListener('click', () => {
+        state.objects = state.objects.filter(o => o.id !== obj.id);
+        renderFunctionsUI();
+        syncAllScene();
+      });
+
+      list.appendChild(card);
+    });
+  }
+
+  function updateObjectPreview(obj, el) {
+    if (!el) return;
+    if (obj.type === 'explicit-2d') {
+      const c = MathEngine.compileExpr(obj.expr);
+      renderMath(el, c.ok ? `z = ${c.latex}` : `\\text{Erreur : ${c.error}}`);
+    } else if (obj.type === 'polar-surf') {
+      const c = MathEngine.compileExpr(obj.expr);
+      renderMath(el, c.ok ? `z = ${c.latex}` : `\\text{Erreur}`);
+    } else if (obj.type === 'cyl-surf') {
+      const c = MathEngine.compileExpr(obj.expr);
+      renderMath(el, c.ok ? `r = ${c.latex}` : `\\text{Erreur}`);
+    } else if (obj.type === 'sph-surf') {
+      const c = MathEngine.compileExpr(obj.expr);
+      renderMath(el, c.ok ? `\\rho = ${c.latex}` : `\\text{Erreur}`);
+    } else if (obj.type === 'implicit-3d') {
+      const parts = obj.expr.split('=');
+      renderMath(el, parts.length === 2 ? `${MathEngine.exprToLatex(parts[0])} = ${MathEngine.exprToLatex(parts[1])}` : `${MathEngine.exprToLatex(obj.expr)} = 0`);
+    } else if (obj.type === 'param-surf') {
+      renderMath(el, `\\vec{S}(u,v) = \\left(${MathEngine.exprToLatex(obj.exprX)},\\; ${MathEngine.exprToLatex(obj.exprY)},\\; ${MathEngine.exprToLatex(obj.exprZ)}\\right)`);
+    } else if (obj.type === 'param-curve') {
+      renderMath(el, `\\vec{r}(t) = \\left(${MathEngine.exprToLatex(obj.exprX)},\\; ${MathEngine.exprToLatex(obj.exprY)},\\; ${MathEngine.exprToLatex(obj.exprZ)}\\right)`);
+    } else if (obj.type === 'func-1d') {
+      const c = MathEngine.compileExpr(obj.expr);
+      let tex = c.ok ? `y = ${c.latex}` : '\\text{Erreur}';
+      if (c.ok && obj.showTaylor) {
+        const tay = MathEngine.taylorPoly1D(obj.expr, obj.taylorX0 ?? 0, obj.taylorDeg ?? 3);
+        if (tay.ok) tex += ` \\;\\approx\\; ${tay.latex}`;
+      }
+      renderMath(el, tex);
+    }
+  }
+
+  // ===================== DOMAINS =====================
+  function updateDomain() {
+    state.domain.text = $('dom-input').value;
+    state.domain.visible = $('dom-visible').checked;
+    state.domain.mode = $('dom-mode').value;
+    state.domain.color = $('dom-color').value;
+    state.domain.opacity = parseFloat($('dom-opacity').value);
+    state.domain.extrude = $('dom-extrude').checked;
+    state.domain.clipSurface = $('dom-clip-surface').checked;
+
+    const parsed = MathEngine.parseDomain(state.domain.text, state.domain.mode);
+    state.domain.parsed = parsed;
+
+    const errEl = $('dom-error');
+    if (!parsed.ok) {
+      errEl.style.display = 'block';
+      errEl.textContent = parsed.error;
+      $('dom-latex').innerHTML = '';
+      $('dom-measure-val').textContent = '—';
+      if (scene3D) scene3D.renderDomain(null, { visible: false });
+      return;
+    }
+
+    errEl.style.display = 'none';
+    $('dom-dim-badge').textContent = parsed.is3D ? 'Région 3D (E)' : 'Domaine 2D (D)';
+    renderMath($('dom-latex'), parsed.latex, false);
+
+    const primarySurf = state.objects.find(o => o.type === 'explicit-2d' && o.visible);
+    if (primarySurf) {
+      const prevClip = !!primarySurf.clipDomain;
+      primarySurf.clipDomain = state.domain.clipSurface && state.domain.visible;
+      if (scene3D && (prevClip !== primarySurf.clipDomain || primarySurf.clipDomain)) {
+        scene3D.renderFunctions(state.objects, parsed);
+      }
+    }
+
+    const res = scene3D ? scene3D.renderDomain(parsed, {
+      visible: state.domain.visible,
+      color: state.domain.color,
+      opacity: state.domain.opacity,
+      bound: state.range,
+      extrude: state.domain.extrude && !!primarySurf,
+      extrudeExpr: primarySurf ? primarySurf.expr : null
+    }) : null;
+
+    if (res && Number.isFinite(res.measure)) {
+      $('dom-measure-label').textContent = res.label;
+      $('dom-measure-val').textContent = fmtNum(res.measure, 3);
+    } else {
+      $('dom-measure-val').textContent = state.domain.visible ? '0' : 'Masqué';
+    }
+  }
+
+  // ===================== INTERACTIVE INTEGRALS =====================
+  function buildIntegralEditorUI() {
+    const mode = state.integral.mode;
+    const box = $('int-editor-box');
+    box.innerHTML = '';
+
+    $('btn-fubini-swap').style.display = (mode === '2d-cart-dydx' || mode === '2d-cart-dxdy') ? 'inline-flex' : 'none';
+    const is1D = mode.startsWith('1d-'), is2D = mode.startsWith('2d-'), is3D = mode.startsWith('3d-');
+
+    $('int-riemann-wrap').style.display = is3D ? 'none' : 'inline-flex';
+    $('int-riemann-n-row').style.display = (!is3D && state.integral.showRiemann) ? 'grid' : 'none';
+    $('int-slice-label').textContent = is3D ? 'Élément de volume dV (Jacobien)' : 'Tranche de Fubini / Secteur';
+
+    const makeSlot = (hiKey, loKey, hiTitle, loTitle) => {
+      const div = document.createElement('div');
+      div.className = 'int-slot';
+      div.innerHTML = `
+        <input class="int-bound-input" type="text" data-ik="${hiKey}" value="${state.integral[hiKey]}" title="${hiTitle}" />
+        <div class="int-glyph">∫</div>
+        <input class="int-bound-input" type="text" data-ik="${loKey}" value="${state.integral[loKey]}" title="${loTitle}" />
+      `;
+      return div;
+    };
+
+    if (is1D) {
+      if (mode === '1d-polar') {
+        const half = document.createElement('span');
+        half.className = 'diff-tail';
+        half.textContent = '½';
+        box.appendChild(half);
+      }
+      box.appendChild(makeSlot('b', 'a', 'Borne supérieure', 'Borne inférieure'));
+    } else if (is2D) {
+      box.appendChild(makeSlot('u2', 'u1', 'Borne ext. sup.', 'Borne ext. inf.'));
+      box.appendChild(makeSlot('v2', 'v1', 'Borne int. sup.', 'Borne int. inf.'));
+    } else if (is3D) {
+      box.appendChild(makeSlot('u2', 'u1', 'Borne ext. sup.', 'Borne ext. inf.'));
+      box.appendChild(makeSlot('v2', 'v1', 'Borne moy. sup.', 'Borne moy. inf.'));
+      box.appendChild(makeSlot('w2', 'w1', 'Borne int. sup.', 'Borne int. inf.'));
+    }
+
+    const jacMap = {
+      '2d-polar': { label: '· r', note: '\\text{Jacobien polaire : } |J| = r \\;\\Rightarrow\\; dA = r\\,dr\\,d\\theta' },
+      '3d-cyl': { label: '· r', note: '\\text{Jacobien cylindrique : } |J| = r \\;\\Rightarrow\\; dV = r\\,dz\\,dr\\,d\\theta' },
+      '3d-sph': { label: '· ρ² sin φ', note: '\\text{Jacobien sphérique : } |J| = \\rho^2\\sin\\varphi \\;\\Rightarrow\\; dV = \\rho^2\\sin\\varphi\\,d\\rho\\,d\\varphi\\,d\\theta' }
+    };
+    const diffMap = {
+      '1d-cart': 'dx', '1d-polar': '² dθ', '2d-cart-dydx': 'dy dx', '2d-cart-dxdy': 'dx dy',
+      '2d-polar': 'dr dθ', '3d-cart': 'dz dy dx', '3d-cyl': 'dz dr dθ', '3d-sph': 'dρ dφ dθ'
+    };
+
+    const jac = jacMap[mode];
+    const tail = document.createElement('div');
+    tail.className = 'int-integrand-wrap';
+    tail.innerHTML = `
+      <input class="int-integrand-input" type="text" data-ik="integrand" value="${state.integral.integrand}" title="Fonction intégrande" />
+      ${jac ? `<span class="jacobian-pill ${state.integral.includeJacobian ? '' : 'off'}" data-role="toggle-jac" title="Cliquer pour activer/désactiver le Jacobien">${jac.label}</span>` : ''}
+      <span class="diff-tail">${diffMap[mode]}</span>
+    `;
+    box.appendChild(tail);
+
+    renderMath($('int-jacobian-note'), jac ? jac.note : '\\text{Coordonnées cartésiennes : Jacobien } |J| = 1', false);
+
+    box.querySelectorAll('input[data-ik]').forEach(inp => {
+      inp.addEventListener('input', () => {
+        state.integral[inp.dataset.ik] = inp.value;
+        updateIntegral();
+      });
+    });
+
+    const jacBtn = box.querySelector('[data-role="toggle-jac"]');
+    if (jacBtn) {
+      jacBtn.addEventListener('click', () => {
+        state.integral.includeJacobian = !state.integral.includeJacobian;
+        jacBtn.classList.toggle('off', !state.integral.includeJacobian);
+        updateIntegral();
+      });
+    }
+  }
+
+  function updateIntegral() {
+    state.integral.visible = $('int-visible').checked;
+    state.integral.showSlice = $('int-show-slice').checked;
+    state.integral.showRiemann = $('int-show-riemann').checked;
+    state.integral.sliceFrac = parseFloat($('int-slice-pos').value);
+    state.integral.riemannN = parseInt($('int-riemann-n').value, 10);
+    $('int-slice-val').textContent = `${Math.round(state.integral.sliceFrac * 100)}%`;
+    $('int-riemann-n-val').textContent = String(state.integral.riemannN);
+    $('int-riemann-n-row').style.display = (!state.integral.mode.startsWith('3d-') && state.integral.showRiemann) ? 'grid' : 'none';
+
+    const res = MathEngine.computeIntegral(state.integral);
+    const errEl = $('int-error');
+
+    if (!res.ok) {
+      errEl.style.display = 'block';
+      errEl.textContent = res.error;
+      $('int-result-val').textContent = '—';
+      if (scene3D) scene3D.renderIntegral({ visible: false });
+      return;
+    }
+
+    errEl.style.display = 'none';
+    renderMath($('int-latex'), `${res.latex} \\;\\approx\\; ${fmtNum(res.value, 4)}`, true);
+    $('int-result-val').textContent = fmtNum(res.value, 5);
+    $('int-measure-sub').textContent = res.measure !== undefined
+      ? `${res.measureLabel} ≈ ${fmtNum(res.measure, 4)}`
+      : (state.integral.mode === '1d-polar' ? 'Aire balayée par r(θ)' : 'Aire algébrique signée');
+
+    if (scene3D) scene3D.renderIntegral(state.integral);
+  }
+
+  // ===================== OPERATORS =====================
+  function updateOperators() {
+    const op = state.operators;
+    op.visible = $('op-visible').checked;
+    op.expr = $('op-expr').value;
+    op.x0 = parseFloat($('op-x0').value);
+    op.y0 = parseFloat($('op-y0').value);
+    op.angleDeg = parseFloat($('op-angle').value);
+    op.showPartials = $('op-partials').checked;
+    op.showTangentPlane = $('op-tangent').checked;
+    op.showGradient = $('op-grad').checked;
+    op.showGradField = $('op-grad-field').checked;
+    op.showDirectional = $('op-directional').checked;
+    op.showLevelCurveP = $('op-level-p').checked;
+
+    $('op-x0-val').textContent = op.x0.toFixed(2);
+    $('op-y0-val').textContent = op.y0.toFixed(2);
+    $('op-angle-val').textContent = `${op.angleDeg}°`;
+
+    const analysis = MathEngine.analyzePoint2D(op.expr, op.x0, op.y0, (op.angleDeg * Math.PI) / 180);
+    if (!analysis.ok) {
+      $('op-sym-grad').textContent = analysis.error;
+      if (scene3D) scene3D.renderOperators(op.expr, null, { visible: false });
+      return;
+    }
+
+    renderMath($('op-sym-grad'), `\\frac{\\partial f}{\\partial x} = ${analysis.fxTex || '?'}, \\quad \\frac{\\partial f}{\\partial y} = ${analysis.fyTex || '?'}`, false);
+    renderMath($('op-num-vals'), `\\nabla f(P) = \\begin{pmatrix} ${fmtNum(analysis.fx, 3)} \\\\ ${fmtNum(analysis.fy, 3)} \\end{pmatrix}, \\; \\|\\nabla f\\| = ${fmtNum(analysis.gradNorm, 3)}, \\; D_{\\vec{u}}f = ${fmtNum(analysis.dirDeriv, 3)}`, false);
+    renderMath($('op-tangent-eq'), `T_P :\\; ${analysis.tangentPlaneLatex}`, false);
+    renderMath($('op-hessian-math'), `H_f(P) = \\begin{pmatrix} ${fmtNum(analysis.fxx, 2)} & ${fmtNum(analysis.fxy, 2)} \\\\ ${fmtNum(analysis.fxy, 2)} & ${fmtNum(analysis.fyy, 2)} \\end{pmatrix}, \\quad \\det H = ${fmtNum(analysis.detH, 2)}, \\quad \\Delta f = ${fmtNum(analysis.laplacian, 2)}`, false);
+
+    $('op-nature-box').textContent = `${analysis.nature}  ·  λ₁ = ${fmtNum(analysis.eig1, 2)}, λ₂ = ${fmtNum(analysis.eig2, 2)}`;
+
+    if (scene3D) {
+      scene3D.renderOperators(op.expr, analysis, {
+        visible: op.visible,
+        bound: state.range,
+        showPartials: op.showPartials,
+        showTangentPlane: op.showTangentPlane,
+        showGradient: op.showGradient,
+        showGradField: op.showGradField,
+        showDirectional: op.showDirectional,
+        showLevelCurveP: op.showLevelCurveP,
+        criticalPoints: op.criticalPoints
+      });
+    }
+  }
+
+  function updateVectorField() {
+    const vf = state.vectorField;
+    vf.visible = $('vf-visible').checked;
+    vf.p = $('vf-p').value;
+    vf.q = $('vf-q').value;
+    vf.r = $('vf-r').value;
+    vf.x0 = parseFloat($('vf-x0').value) || 0;
+    vf.y0 = parseFloat($('vf-y0').value) || 0;
+    vf.z0 = parseFloat($('vf-z0').value) || 0;
+
+    const analysis = MathEngine.analyzeVectorField3D(vf.p, vf.q, vf.r, vf.x0, vf.y0, vf.z0);
+    if (!analysis.ok) {
+      $('vf-results').textContent = analysis.error;
+      if (scene3D) scene3D.renderVectorField3D(null, { visible: false });
+      return;
+    }
+
+    renderMath($('vf-results'), `\\begin{aligned}
+      \\nabla \\cdot \\vec{F} &= ${analysis.divTex || '?'} = \\mathbf{${fmtNum(analysis.div, 3)}} \\;\\text{(${analysis.isSolenoidal ? 'incompressible' : analysis.div > 0 ? 'source' : 'puits'})} \\\\
+      \\nabla \\times \\vec{F} &= ${analysis.curlTex || '?'} = \\begin{pmatrix} ${fmtNum(analysis.curl[0], 2)} \\\\ ${fmtNum(analysis.curl[1], 2)} \\\\ ${fmtNum(analysis.curl[2], 2)} \\end{pmatrix}
+    \\end{aligned}`, false);
+
+    if (scene3D) {
+      scene3D.renderVectorField3D(analysis, {
+        visible: vf.visible,
+        bound: Math.min(3.5, state.range * 0.78),
+        density: 5,
+        x0: vf.x0, y0: vf.y0, z0: vf.z0
+      });
+    }
+  }
+
+  function syncAllScene() {
+    if (scene3D) scene3D.renderFunctions(state.objects, state.domain.parsed);
+    updateDomain();
+    updateIntegral();
+    updateOperators();
+    updateVectorField();
+  }
+
+  // ===================== PRESETS =====================
+  const DOMAIN_PRESETS = [
+    { title: 'Demi-disque tronqué', sub: 'x²+y²<=4 et y>=x', text: 'x^2 + y^2 <= 4 et y >= x', coord: 'cartesian', mode: '2d' },
+    { title: 'Trèfle polaire', sub: 'r <= 3*sin(2*theta)', text: 'r <= 3*sin(2*theta) et theta >= 0 et theta <= pi/2', coord: 'polar', mode: '2d' },
+    { title: 'Cardioïde', sub: 'r <= 1.8*(1+cos θ)', text: 'r <= 1.8*(1 + cos(theta))', coord: 'polar', mode: '2d' },
+    { title: 'Région Fubini', sub: '0<=x<=2, x²/2<=y<=x', text: '0 <= x <= 2 et 0.5*x^2 <= y <= x', coord: 'cartesian', mode: '2d' },
+    { title: 'Cône de glace 3D', sub: 'ρ<=3 et z>=√(x²+y²)', text: 'x^2 + y^2 + z^2 <= 9 et z >= sqrt(x^2 + y^2)', coord: 'spherical', mode: '3d' },
+    { title: 'Cylindre parabolique', sub: 'r<=2 et 0<=z<=4-r²', text: 'r <= 2 et z >= 0 et z <= 4 - r^2', coord: 'cylindrical', mode: '3d' }
+  ];
+
+  const INTEGRAL_PRESETS = [
+    { title: 'Fubini (Triangle)', sub: '∬ (3.5-0.4r²) dy dx', mode: '2d-cart-dydx', cfg: { u1: '0', u2: '2.5', v1: '0', v2: '2.5 - x', integrand: '3.5 - 0.3*(x^2+y^2)' }, coord: 'cartesian' },
+    { title: 'Paraboloïde Polaire', sub: '∬ (4-r²) r dr dθ', mode: '2d-polar', cfg: { u1: '0', u2: '2*pi', v1: '0', v2: '2', integrand: '4 - r^2' }, coord: 'polar' },
+    { title: 'Cône de glace (Sph.)', sub: '∭ ρ²sinφ dρ dφ dθ', mode: '3d-sph', cfg: { u1: '0', u2: '2*pi', v1: '0', v2: 'pi/3', w1: '0', w2: '3', integrand: '1' }, coord: 'spherical' },
+    { title: 'Solide Cylindrique', sub: '∭ r dz dr dθ', mode: '3d-cyl', cfg: { u1: '0', u2: '2*pi', v1: '0', v2: '2', w1: '0', w2: '4 - r^2', integrand: '1' }, coord: 'cylindrical' },
+    { title: 'Aire Cardioïde (1D)', sub: '½∫ (1.5+cos θ)² dθ', mode: '1d-polar', cfg: { a: '0', b: '2*pi', integrand: '1.5 + cos(theta)' }, coord: 'polar' },
+    { title: 'Riemann 1D sin(x)', sub: '∫₀²π 2sin(x) dx', mode: '1d-cart', cfg: { a: '0', b: '2*pi', integrand: '2*sin(x)' }, coord: 'cartesian', riemann: true }
+  ];
+
+  const FULL_COURSE_PRESETS = [
+    {
+      group: 'Surfaces, Limites & Courbes de niveau',
+      items: [
+        {
+          title: 'Selle de cheval + ∇f',
+          sub: 'z = 0.35(x² − y²)',
+          apply: () => {
+            resetClean();
+            setCoordinateSystem('cartesian');
+            state.objects = [Object.assign(createDefaultObject('explicit-2d'), { expr: '0.35*(x^2 - y^2)', colormap: 'aurora', contours: true })];
+            state.operators.expr = '0.35*(x^2 - y^2)';
+            state.operators.visible = true;
+            state.operators.x0 = 1.2; state.operators.y0 = 0.8;
+            state.operators.criticalPoints = MathEngine.findCriticalPoints2D(state.operators.expr, -4, 4, -4, 4);
+            syncUIFromState();
+          }
+        },
+        {
+          title: 'Limite xy/(x²+y²)',
+          sub: 'Discontinuité en (0,0)',
+          apply: () => {
+            resetClean();
+            setCoordinateSystem('cartesian');
+            state.objects = [Object.assign(createDefaultObject('explicit-2d'), { expr: '2*x*y/(x^2 + y^2 + 0.001)', colormap: 'thermal', contours: true })];
+            syncUIFromState();
+          }
+        },
+        {
+          title: 'Ondes radiales (Polaire)',
+          sub: 'z = 2.5 sin(r)/r',
+          apply: () => {
+            resetClean();
+            setCoordinateSystem('polar');
+            state.objects = [Object.assign(createDefaultObject('polar-surf'), { expr: '2.5*sinc(1.8*r)', colormap: 'ocean', rMax: 4.5 })];
+            syncUIFromState();
+          }
+        },
+        {
+          title: 'Ellipsoïde Implicite',
+          sub: 'x²/9 + y²/4 + z²/4 = 1',
+          apply: () => {
+            resetClean();
+            setCoordinateSystem('cartesian');
+            state.objects = [Object.assign(createDefaultObject('implicit-3d'), { expr: 'x^2/9 + y^2/4 + z^2/4 = 1', color: '#0ea5e9', wireframe: true, opacity: 0.72 })];
+            syncUIFromState();
+          }
+        }
+      ]
+    },
+    {
+      group: 'Optimisation, Hessienne & Points Critiques',
+      items: [
+        {
+          title: 'Extrema multiples',
+          sub: '2 sin(0.9x) cos(0.9y)',
+          apply: () => {
+            resetClean();
+            setCoordinateSystem('cartesian');
+            const ex = '2*sin(0.9*x)*cos(0.9*y)';
+            state.objects = [Object.assign(createDefaultObject('explicit-2d'), { expr: ex, colormap: 'sunset', contours: true })];
+            state.operators.expr = ex;
+            state.operators.visible = true;
+            state.operators.showGradField = true;
+            state.operators.x0 = 0.8; state.operators.y0 = 0.5;
+            state.operators.criticalPoints = MathEngine.findCriticalPoints2D(ex, -3.5, 3.5, -3.5, 3.5);
+            switchTab('operators');
+            syncUIFromState();
+          }
+        },
+        {
+          title: 'Cubique x³−3xy+y³',
+          sub: 'Selle (0,0) & Min (1,1)',
+          apply: () => {
+            resetClean();
+            setCoordinateSystem('cartesian');
+            const ex = '0.4*(x^3 - 3*x*y + y^3)';
+            state.objects = [Object.assign(createDefaultObject('explicit-2d'), { expr: ex, colormap: 'aurora', contours: true })];
+            state.operators.expr = ex;
+            state.operators.visible = true;
+            state.operators.x0 = 1.0; state.operators.y0 = 1.0;
+            state.operators.criticalPoints = MathEngine.findCriticalPoints2D(ex, -3, 3, -3, 3);
+            switchTab('operators');
+            syncUIFromState();
+          }
+        }
+      ]
+    },
+    {
+      group: 'Intégrales Multiples & Coordonnées',
+      items: [
+        {
+          title: 'Paraboloïde (Polaire)',
+          sub: '∬ (4−r²) r dr dθ',
+          apply: () => {
+            resetClean();
+            setCoordinateSystem('polar');
+            state.objects = [];
+            state.integral.visible = true;
+            state.integral.mode = '2d-polar';
+            Object.assign(state.integral, { u1: '0', u2: '2*pi', v1: '0', v2: '2', integrand: '4 - r^2', includeJacobian: true, showSlice: true, showRiemann: false });
+            switchTab('integrals');
+            syncUIFromState();
+          }
+        },
+        {
+          title: 'Cône de glace (Sphérique)',
+          sub: '∭ ρ²sinφ dρ dφ dθ',
+          apply: () => {
+            resetClean();
+            setCoordinateSystem('spherical');
+            state.objects = [];
+            state.integral.visible = true;
+            state.integral.mode = '3d-sph';
+            Object.assign(state.integral, { u1: '0', u2: '2*pi', v1: '0', v2: 'pi/3', w1: '0', w2: '3', integrand: '1', includeJacobian: true, showSlice: true });
+            switchTab('integrals');
+            syncUIFromState();
+          }
+        },
+        {
+          title: 'Solide Cylindrique',
+          sub: '∭ r dz dr dθ',
+          apply: () => {
+            resetClean();
+            setCoordinateSystem('cylindrical');
+            state.objects = [];
+            state.integral.visible = true;
+            state.integral.mode = '3d-cyl';
+            Object.assign(state.integral, { u1: '0', u2: '2*pi', v1: '0', v2: '2', w1: '0', w2: '4 - r^2', integrand: '1', includeJacobian: true, showSlice: true });
+            switchTab('integrals');
+            syncUIFromState();
+          }
+        },
+        {
+          title: 'Hélice 3D + Frenet',
+          sub: '(2cos t, 2sin t, 0.35t)',
+          apply: () => {
+            resetClean();
+            setCoordinateSystem('cylindrical');
+            state.objects = [createDefaultObject('param-curve')];
+            switchTab('functions');
+            syncUIFromState();
+          }
+        }
+      ]
+    },
+    {
+      group: 'Calcul Vectoriel 3D & Taylor',
+      items: [
+        {
+          title: 'Champ Vortex (∇×F ≠ 0)',
+          sub: 'F = (−y, x, 0.2z)',
+          apply: () => {
+            resetClean();
+            setCoordinateSystem('cylindrical');
+            state.objects = [];
+            state.vectorField = { visible: true, p: '-y', q: 'x', r: '0.2*z', x0: 1, y0: 1, z0: 0.5 };
+            switchTab('operators');
+            syncUIFromState();
+          }
+        },
+        {
+          title: 'Taylor T₅(x) de sin(x)',
+          sub: 'Approximation en x₀ = 0',
+          apply: () => {
+            resetClean();
+            setCoordinateSystem('cartesian');
+            state.objects = [Object.assign(createDefaultObject('func-1d'), { expr: 'sin(x)', showTaylor: true, taylorX0: 0, taylorDeg: 5 })];
+            if (scene3D) scene3D.setCameraPreset('xy');
+            switchTab('functions');
+            syncUIFromState();
+          }
+        }
+      ]
+    }
+  ];
+
+  function resetClean() {
+    state.domain.visible = false;
+    state.integral.visible = false;
+    state.operators.visible = false;
+    state.operators.criticalPoints = [];
+    state.vectorField.visible = false;
+  }
+
+  function syncUIFromState() {
+    $('dom-visible').checked = state.domain.visible;
+    $('dom-input').value = state.domain.text;
+    $('dom-mode').value = state.domain.mode;
+    $('int-visible').checked = state.integral.visible;
+    $('int-show-slice').checked = state.integral.showSlice;
+    $('int-show-riemann').checked = state.integral.showRiemann;
+    document.querySelectorAll('#int-mode-pills .mode-pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.imode === state.integral.mode);
+    });
+    $('op-visible').checked = state.operators.visible;
+    $('op-expr').value = state.operators.expr;
+    $('op-x0').value = state.operators.x0;
+    $('op-y0').value = state.operators.y0;
+    $('op-grad-field').checked = state.operators.showGradField;
+    $('vf-visible').checked = state.vectorField.visible;
+    $('vf-p').value = state.vectorField.p;
+    $('vf-q').value = state.vectorField.q;
+    $('vf-r').value = state.vectorField.r;
+    $('vf-x0').value = state.vectorField.x0;
+    $('vf-y0').value = state.vectorField.y0;
+    $('vf-z0').value = state.vectorField.z0;
+
+    renderFunctionsUI();
+    buildIntegralEditorUI();
+    renderCriticalPointsList();
+    syncAllScene();
+  }
+
+  function renderCriticalPointsList() {
+    const list = $('op-crit-list');
+    list.innerHTML = '';
+    state.operators.criticalPoints.forEach(pt => {
+      const badgeCls = pt.type === 'min' ? 'emerald' : pt.type === 'max' ? 'rose' : pt.type === 'saddle' ? 'purple' : 'amber';
+      const item = document.createElement('div');
+      item.className = 'crit-item';
+      item.innerHTML = `<span><strong>(${pt.x.toFixed(2)}, ${pt.y.toFixed(2)})</strong> · z = ${pt.z.toFixed(2)}</span><span class="badge ${badgeCls}">${pt.label}</span>`;
+      item.addEventListener('click', () => {
+        $('op-x0').value = pt.x;
+        $('op-y0').value = pt.y;
+        updateOperators();
+      });
+      list.appendChild(item);
+    });
+  }
+
+  function switchTab(tabName) {
+    document.querySelectorAll('#nav-tabs .nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tabName}`));
+  }
+
+  // ===================== BOOTSTRAP ON DOMCONTENTLOADED =====================
+  function initUI() {
+    // 1. Wire ALL interactive UI controls FIRST so buttons ALWAYS work
+    const resetBtn = $('btn-reset-cam');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        if (scene3D) scene3D.setCameraPreset('iso');
+      });
+    }
+
+    // Drawer open / close
+    $('btn-close-drawer').addEventListener('click', () => {
+      $('drawer').classList.add('collapsed');
+      if (scene3D) { scene3D.dirty = true; }
+    });
+    $('btn-open-drawer').addEventListener('click', () => {
+      $('drawer').classList.remove('collapsed');
+      if (scene3D) { scene3D.dirty = true; }
+    });
+
+    // Tabs
+    document.querySelectorAll('#nav-tabs .nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Coordinate switcher
+    document.querySelectorAll('#coord-switcher .coord-btn').forEach(btn => {
+      btn.addEventListener('click', () => setCoordinateSystem(btn.dataset.coord));
+    });
+
+    // Scale +/-
+    $('btn-range-dec').addEventListener('click', () => {
+      state.range = Math.max(2, state.range - 1);
+      scene3D.buildCoordinateGrid(state.coordSystem, state.range);
+      syncAllScene();
+    });
+    $('btn-range-inc').addEventListener('click', () => {
+      state.range = Math.min(10, state.range + 1);
+      scene3D.buildCoordinateGrid(state.coordSystem, state.range);
+      syncAllScene();
+    });
+
+    // Theme
+    $('btn-theme').addEventListener('click', () => {
+      state.darkMode = !state.darkMode;
+      document.body.classList.toggle('dark', state.darkMode);
+      $('btn-theme').textContent = state.darkMode ? '☀️' : '🌙';
+      scene3D.setTheme(state.darkMode);
+    });
+
+    // Export PNG
+    $('btn-export-png').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = scene3D.capturePNG();
+      a.download = 'calc3d-visualisation.png';
+      a.click();
+    });
+
+    // Camera presets
+    document.querySelectorAll('.bottom-right-bar button').forEach(btn => {
+      btn.addEventListener('click', () => scene3D.setCameraPreset(btn.dataset.cam));
+    });
+
+    // Add Function
+    $('btn-add-obj').addEventListener('click', () => {
+      const type = $('new-obj-type').value;
+      state.objects.push(createDefaultObject(type));
+      if (type === 'polar-surf') setCoordinateSystem('polar');
+      else if (type === 'cyl-surf') setCoordinateSystem('cylindrical');
+      else if (type === 'sph-surf') setCoordinateSystem('spherical');
+      renderFunctionsUI();
+      syncAllScene();
+    });
+
+    // Domains
+    ['dom-input', 'dom-visible', 'dom-mode', 'dom-color', 'dom-opacity', 'dom-extrude', 'dom-clip-surface'].forEach(id => {
+      $(id).addEventListener(id === 'dom-input' ? 'input' : 'change', updateDomain);
+    });
+    document.querySelectorAll('#dom-symbols .sym-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ta = $('dom-input');
+        const start = ta.selectionStart || ta.value.length;
+        ta.value = ta.value.slice(0, start) + btn.dataset.ins + ta.value.slice(ta.selectionEnd || start);
+        ta.focus();
+        $('dom-visible').checked = true;
+        updateDomain();
+      });
+    });
+
+    const domPresetsEl = $('dom-presets');
+    DOMAIN_PRESETS.forEach(p => {
+      const b = document.createElement('button');
+      b.className = 'preset-btn';
+      b.innerHTML = `<span class="preset-title">${p.title}</span><span class="preset-sub">${p.sub}</span>`;
+      b.addEventListener('click', () => {
+        $('dom-input').value = p.text;
+        $('dom-mode').value = p.mode;
+        $('dom-visible').checked = true;
+        setCoordinateSystem(p.coord);
+        updateDomain();
+      });
+      domPresetsEl.appendChild(b);
+    });
+
+    // Integrals
+    document.querySelectorAll('#int-mode-pills .mode-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        const m = pill.dataset.imode;
+        state.integral.mode = m;
+        const def = INTEGRAL_MODE_DEFAULTS[m];
+        if (def) { Object.assign(state.integral, def); setCoordinateSystem(def.coord); }
+        $('int-visible').checked = true;
+        document.querySelectorAll('#int-mode-pills .mode-pill').forEach(p => p.classList.toggle('active', p === pill));
+        buildIntegralEditorUI();
+        updateIntegral();
+      });
+    });
+
+    $('btn-fubini-swap').addEventListener('click', () => {
+      state.integral.mode = state.integral.mode === '2d-cart-dydx' ? '2d-cart-dxdy' : '2d-cart-dydx';
+      const swapXY = (s) => s.replace(/\bx\b/g, '__Y__').replace(/\by\b/g, 'x').replace(/__Y__/g, 'y');
+      state.integral.v1 = swapXY(state.integral.v1);
+      state.integral.v2 = swapXY(state.integral.v2);
+      document.querySelectorAll('#int-mode-pills .mode-pill').forEach(p => p.classList.toggle('active', p.dataset.imode === state.integral.mode));
+      buildIntegralEditorUI();
+      updateIntegral();
+    });
+
+    ['int-visible', 'int-show-slice', 'int-show-riemann', 'int-slice-pos', 'int-riemann-n'].forEach(id => {
+      $(id).addEventListener(id.includes('pos') || id.includes('-n') ? 'input' : 'change', updateIntegral);
+    });
+
+    const intPresetsEl = $('int-presets');
+    INTEGRAL_PRESETS.forEach(p => {
+      const b = document.createElement('button');
+      b.className = 'preset-btn';
+      b.innerHTML = `<span class="preset-title">${p.title}</span><span class="preset-sub">${p.sub}</span>`;
+      b.addEventListener('click', () => {
+        state.integral.mode = p.mode;
+        Object.assign(state.integral, p.cfg);
+        state.integral.showRiemann = !!p.riemann;
+        state.integral.visible = true;
+        setCoordinateSystem(p.coord);
+        syncUIFromState();
+      });
+      intPresetsEl.appendChild(b);
+    });
+
+    // Operators
+    ['op-visible', 'op-expr', 'op-x0', 'op-y0', 'op-angle', 'op-partials', 'op-tangent', 'op-grad', 'op-grad-field', 'op-directional', 'op-level-p'].forEach(id => {
+      const evt = (id === 'op-expr' || id.startsWith('op-x') || id.startsWith('op-y') || id === 'op-angle') ? 'input' : 'change';
+      $(id).addEventListener(evt, () => {
+        if (id === 'op-expr') state.operators.criticalPoints = [];
+        updateOperators();
+      });
+    });
+
+    $('btn-find-crit').addEventListener('click', () => {
+      $('op-visible').checked = true;
+      state.operators.criticalPoints = MathEngine.findCriticalPoints2D(state.operators.expr, -state.range, state.range, -state.range, state.range);
+      renderCriticalPointsList();
+      if (!state.operators.criticalPoints.length) {
+        $('op-crit-list').innerHTML = '<div style="font-size:12px;color:var(--ink-muted);">Aucun point critique détecté dans cette fenêtre.</div>';
+      }
+      updateOperators();
+    });
+
+    // Vector field
+    ['vf-visible', 'vf-p', 'vf-q', 'vf-r', 'vf-x0', 'vf-y0', 'vf-z0'].forEach(id => {
+      $(id).addEventListener(id === 'vf-visible' ? 'change' : 'input', updateVectorField);
+    });
+    document.querySelectorAll('#vf-presets .mode-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [p, q, r] = btn.dataset.vf.split('|');
+        $('vf-p').value = p; $('vf-q').value = q; $('vf-r').value = r;
+        $('vf-visible').checked = true;
+        updateVectorField();
+      });
+    });
+
+    // Full Course Presets
+    const fullBox = $('full-presets-container');
+    FULL_COURSE_PRESETS.forEach(group => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<span class="card-title">${group.group}</span><div class="preset-grid"></div>`;
+      const grid = card.querySelector('.preset-grid');
+      group.items.forEach(item => {
+        const b = document.createElement('button');
+        b.className = 'preset-btn';
+        b.innerHTML = `<span class="preset-title">${item.title}</span><span class="preset-sub">${item.sub}</span>`;
+        b.addEventListener('click', item.apply);
+        grid.appendChild(b);
+      });
+      fullBox.appendChild(card);
+    });
+
+    // 2. Initialize 3D Scene safely after all UI handlers are active
+    try {
+      scene3D = new CalcScene3D($('canvas-container'));
+      scene3D.onSurfaceClick = (pt) => {
+        if (!state.operators.visible) return;
+        $('op-x0').value = Math.max(-4, Math.min(4, pt.x)).toFixed(2);
+        $('op-y0').value = Math.max(-4, Math.min(4, pt.y)).toFixed(2);
+        updateOperators();
+      };
+
+      scene3D.onHoverPoint = (pt) => {
+        const hud = $('hud-coords');
+        if (!pt) {
+          hud.textContent = 'Glisser : orbiter · Molette : zoom · Double-clic : recentrer';
+          return;
+        }
+        const sc = MathEngine.makeCoordScope(pt.x, pt.y, pt.z);
+        const cart = `(${sc.x.toFixed(2)}, ${sc.y.toFixed(2)}, ${sc.z.toFixed(2)})`;
+        if (state.coordSystem === 'polar') {
+          hud.textContent = `${cart}  ·  r=${sc.r.toFixed(2)}, θ=${(sc.theta / Math.PI).toFixed(2)}π`;
+        } else if (state.coordSystem === 'cylindrical') {
+          hud.textContent = `${cart}  ·  r=${sc.r.toFixed(2)}, θ=${(sc.theta / Math.PI).toFixed(2)}π, z=${sc.z.toFixed(2)}`;
+        } else if (state.coordSystem === 'spherical') {
+          hud.textContent = `${cart}  ·  ρ=${sc.rho.toFixed(2)}, θ=${(sc.theta / Math.PI).toFixed(2)}π, φ=${(sc.phi / Math.PI).toFixed(2)}π`;
+        } else {
+          hud.textContent = `P = ${cart}`;
+        }
+      };
+    } catch (err) {
+      const hud = $('hud-coords');
+      if (hud) hud.textContent = 'Erreur 3D : ' + (err && err.message ? err.message : err);
+    }
+
+    setCoordinateSystem('cartesian');
+    renderFunctionsUI();
+    buildIntegralEditorUI();
+    syncAllScene();
+
+    // Re-render math if KaTeX finishes loading slightly after inline scripts
+    window.addEventListener('load', () => {
+      setCoordinateSystem(state.coordSystem);
+      renderFunctionsUI();
+      buildIntegralEditorUI();
+      syncAllScene();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initUI);
+  } else {
+    initUI();
+  }
+})();
+
+  </script>
+</body>
+</html>
